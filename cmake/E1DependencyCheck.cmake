@@ -1,0 +1,45 @@
+# E1 dependency rules (checked at configure time).
+#  1. E1 never includes D (D1, D2, ...).
+#  2. a module is declared with the modules it depends on, and a dependency must be declared before it.
+#     so the dependency graph is always a DAG: mutual dependency between E1 modules can not be written.
+#  3. a module includes only itself and its declared dependencies (#include <E1xxx/...>).
+
+set(E1_DECLARED_MODULES "")
+
+# usage: E1_DECLARE_MODULE(E1Network E1Base)
+macro(E1_DECLARE_MODULE module)
+    list(FIND E1_DECLARED_MODULES ${module} _e1_found)
+    if(NOT _e1_found EQUAL -1)
+        message(FATAL_ERROR "E1 dependency: ${module} declared twice")
+    endif()
+    foreach(_e1_dep ${ARGN})
+        list(FIND E1_DECLARED_MODULES ${_e1_dep} _e1_found)
+        if(_e1_found EQUAL -1)
+            message(FATAL_ERROR "E1 dependency: ${module} depends on ${_e1_dep}, which must be declared before ${module}")
+        endif()
+    endforeach()
+    set(E1_ALLOWED_DEPENDENCIES_${module} ${ARGN})
+    list(APPEND E1_DECLARED_MODULES ${module})
+endmacro()
+
+# usage (in a module CMakeLists.txt): E1_CHECK_DEPENDENCIES(E1Base "${SRCS_G};${HDRS_G}")
+macro(E1_CHECK_DEPENDENCIES module files)
+    list(FIND E1_DECLARED_MODULES ${module} _e1_found)
+    if(_e1_found EQUAL -1)
+        message(FATAL_ERROR "E1 dependency: ${module} is not declared (E1/CMakeLists.txt)")
+    endif()
+    set(_e1_allowed ${module} ${E1_ALLOWED_DEPENDENCIES_${module}})
+    foreach(_e1_file ${files})
+        file(STRINGS ${_e1_file} _e1_includes REGEX "^[ \t]*#[ \t]*include[ \t]*[<\"](D[0-9]+[A-Za-z0-9_]*|E[0-9]+[A-Za-z0-9_]*)/")
+        foreach(_e1_line ${_e1_includes})
+            string(REGEX REPLACE "^[ \t]*#[ \t]*include[ \t]*[<\"]([A-Za-z0-9_]+)/.*" "\\1" _e1_target "${_e1_line}")
+            if(_e1_target MATCHES "^D[0-9]+")
+                message(FATAL_ERROR "E1 dependency: ${_e1_file} includes D (${_e1_line})")
+            endif()
+            list(FIND _e1_allowed ${_e1_target} _e1_index)
+            if(_e1_index EQUAL -1)
+                message(FATAL_ERROR "E1 dependency: ${module} may not include ${_e1_target} (${_e1_file})")
+            endif()
+        endforeach()
+    endforeach()
+endmacro()
