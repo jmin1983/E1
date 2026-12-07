@@ -87,11 +87,12 @@ namespace Ella {
             B1String _workerID;
             B1String _protocolName;
         };
-        //  Hello response: data = int32 result(HELLO_RESULT), text reason.
+        //  Hello response: data = int32 result(HELLO_RESULT), int32 SiteWorkerID of the responding server, text reason.
         //  connection is not closed even if not accepted. application messages are not processed until accepted.
         struct DataHelloRsp {
-            DataHelloRsp() : _result(HELLO_RESULT_NOT_CHECKED) {}
+            DataHelloRsp() : _result(HELLO_RESULT_NOT_CHECKED), _siteWorkerID(-1) {}
             int32 _result;
+            int32 _siteWorkerID;
             B1String _reason;
         };
         //  request and response: data = uint32 request number, text message. the response returns the request number of the request.

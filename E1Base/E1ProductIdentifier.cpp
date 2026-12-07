@@ -26,6 +26,7 @@ E1ProductIdentifier::E1ProductIdentifier(int32 serviceID)
     : _serviceID(serviceID)
     , _site(SITE_UNKNOWN)
     , _type(TYPE_UNKNOWN)
+    , _controllerType(CONTROLLER_TYPE_UNKNOWN)
     , _siteWorkerID(E1Consts::ID_INVALID)
     , _timeZone("Asia/Shanghai")
     , _workerID()
@@ -118,6 +119,7 @@ bool E1ProductIdentifier::getProductInfo(B1RedisDirectClient* redisReader)
     if (_siteWorkerID < 0) {
         _siteWorkerID = E1Consts::ID_INVALID;
     }
+    _controllerType = toInt32(redisReader->hmget(productInfoKey(), "ControllerType"), CONTROLLER_TYPE_UNKNOWN);
     return implGetProductSite(redisReader->hmget(productInfoKey(), "Site")) && implGetProductType(redisReader->hmget(productInfoKey(), "Type"));
 }
 
@@ -149,8 +151,8 @@ B1String E1ProductIdentifier::serviceName() const
 
 B1String E1ProductIdentifier::toString() const
 {
-    return B1String::formatAs("Product: site[%s], type[%s], site_worker_id[%d], worker_id[%s]",
-        toProductSiteString().cString(), toProductTypeString().cString(), _siteWorkerID, _workerID.cString());
+    return B1String::formatAs("Product: site[%s], type[%s], controller_type[%d], site_worker_id[%d], worker_id[%s]",
+        toProductSiteString().cString(), toProductTypeString().cString(), _controllerType, _siteWorkerID, _workerID.cString());
 }
 
 const B1String& E1ProductIdentifier::productInfoKey()

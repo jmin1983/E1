@@ -16,6 +16,8 @@
 #pragma once
 #endif
 
+#include <limits>
+
 namespace Ella {
     namespace E1Consts {
         enum ID {
@@ -68,6 +70,19 @@ namespace Ella {
                     break;
             }
             return "NA";
+        }
+        //  a version goes 1, 2, ..., max, then 1 again (0: none). true if version is baseVersion or less than half a cycle after it.
+        inline bool isVersionNewerOrSame(int32 version, int32 baseVersion)
+        {
+            if (version <= 0) {
+                return false;
+            }
+            if (baseVersion <= 0) {
+                return true;
+            }
+            const int64 cycle = std::numeric_limits<int32>::max();
+            const int64 distance = (static_cast<int64>(version) - baseVersion + cycle) % cycle;
+            return distance < cycle / 2;
         }
     };
 }   //  !Ella

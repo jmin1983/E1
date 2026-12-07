@@ -125,18 +125,22 @@ auto E1BasePacketAnalyzer::analyzeProtocolTypeHelloRsp(uint8* data, size_t size,
 {
     E1BaseProtocol::DataHelloRsp hello;
     const size_t resultSize = sizeof(hello._result);
-    if (size < resultSize) {
+    const size_t siteWorkerIDSize = sizeof(hello._siteWorkerID);
+    const size_t offset = resultSize + siteWorkerIDSize;
+    if (size < offset) {
         return ANALYZE_RESULT_NOT_ENOUTH_DATA;
     }
     memcpy(&hello._result, data, resultSize);
+    memcpy(&hello._siteWorkerID, data + resultSize, siteWorkerIDSize);
     hello._result = TO_INT32_FOR_NETWORK(hello._result);
+    hello._siteWorkerID = TO_INT32_FOR_NETWORK(hello._siteWorkerID);
     size_t used = 0;
-    auto result = analyzeText(data + resultSize, size - resultSize, &used, &hello._reason);
+    auto result = analyzeText(data + offset, size - offset, &used, &hello._reason);
     if (result != ANALYZE_RESULT_SUCCESS) {
         return result;
     }
     implOnProtocolTypeHelloRsp(std::move(hello));
-    (*pos) += resultSize + used;
+    (*pos) += offset + used;
     return ANALYZE_RESULT_SUCCESS;
 }
 

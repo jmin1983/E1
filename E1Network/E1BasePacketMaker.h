@@ -31,7 +31,7 @@ namespace Ella {
     public:
         std::vector<uint8> makeDataAliveCheck();
         std::vector<uint8> makeDataHelloReq(const E1BaseProtocol::DataHelloReq& hello);
-        std::vector<uint8> makeDataHelloRsp(int32 result, const B1String& reason);
+        std::vector<uint8> makeDataHelloRsp(int32 result, int32 siteWorkerID, const B1String& reason);
         std::vector<uint8> makeDataTextMessage(const B1String& message);
         std::vector<uint8> makeDataTextMessageBunch(int32 index, int32 indexCount, const B1String& message);
         std::vector<uint8> makeDataBinary(int32 index, int32 indexCount, const std::vector<uint8>& data);

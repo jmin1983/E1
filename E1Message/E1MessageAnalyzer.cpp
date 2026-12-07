@@ -49,7 +49,7 @@ void E1MessageAnalyzer::finalize()
     _messageTable.clear();
 }
 
-auto E1MessageAnalyzer::analyzeMessage(const B1String& message, uint32 requestNumber) const -> MESSAGE_RESULT
+auto E1MessageAnalyzer::analyzeMessage(const B1String& message, int32 siteWorkerID, uint32 requestNumber) const -> MESSAGE_RESULT
 {
     B1Archive archive;
     if (archive.fromString(message) != true) {
@@ -65,5 +65,5 @@ auto E1MessageAnalyzer::analyzeMessage(const B1String& message, uint32 requestNu
     if (itr == _messageTable.end()) {
         return MESSAGE_IGNORED;
     }
-    return implAnalyzeMessage(itr->second, archive, requestNumber);
+    return implAnalyzeMessage(itr->second, archive, siteWorkerID, requestNumber);
 }

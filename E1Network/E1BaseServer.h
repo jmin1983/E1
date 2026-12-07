@@ -20,6 +20,7 @@
 #include <B1Network/B1BaseServer.h>
 #include <E1Network/E1BaseProtocol.h>
 
+#include <atomic>
 #include <set>
 
 namespace Ella {
@@ -35,7 +36,7 @@ namespace Ella {
     public:
         enum SEND_RESULT {
             SEND_RESULT_SUCCESS = 0,
-            SEND_RESULT_NO_ID_FOUND,
+            SEND_RESULT_NO_SITE_WORKER_ID_FOUND,
             SEND_RESULT_NETWORK_ERROR,
         };
     protected:
@@ -47,11 +48,12 @@ namespace Ella {
     private:
         mutable B1Lock _helloCheckCountLock;
         int32 _helloCheckCount;
+        std::atomic<int32> _helloSiteWorkerID;
     protected:
         virtual bool implInitialize() { return true; }
         virtual void implFinalize() {}
         virtual std::shared_ptr<E1BasePacketMaker> createPacketMaker();
-        //  called after the protocol name is checked. return E1BaseProtocol::HELLO_RESULT, set siteWorkerID(the id of the session) if accepted.
+        //  called after the protocol name is checked. return E1BaseProtocol::HELLO_RESULT, set siteWorkerID(of the Worker on the other end) if accepted.
         //  default: accepts any registered SiteWorkerID. a service checks the registration list (SiteWorkerID, WorkerID, IP) here.
         virtual int32 implCheckHello(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32* siteWorkerID, B1String* reason);
         virtual void implOnHelloChecked(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32 result, const B1String& reason) {}   //  called when the result of a session changes. (ex. alarm on mismatch)
@@ -66,16 +68,19 @@ namespace Ella {
         void onHelloChecked(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32 result, const B1String& reason);
         void recheckHello();
         int32 helloCheckCount() const;
+        void setHello(int32 siteWorkerID);  //  SiteWorkerID of this Worker, sent in the Hello responses from now on.
+        int32 helloSiteWorkerID() const { return _helloSiteWorkerID; }
         bool initialize(int32 port);
         void finalize();
-        SEND_RESULT sendTextMessage(int32 id, const B1String& message);
-        SEND_RESULT sendTextMessageBunch(int32 id, int32 index, int32 indexCount, const B1String& message);
+        //  siteWorkerID: SiteWorkerID of the Worker on the other end of the session.
+        SEND_RESULT sendTextMessage(int32 siteWorkerID, const B1String& message);
+        SEND_RESULT sendTextMessageBunch(int32 siteWorkerID, int32 index, int32 indexCount, const B1String& message);
         int32 aliveInterval() const { return _aliveInterval; }
-        bool containsID(int32 id) const;
-        void sendTextMessageToAllSessions(const B1String& message, std::set<int32>* sentIDs = nullptr);   //  Hello accepted sessions only.
-        SEND_RESULT sendBinary(int32 id, int32 index, int32 indexCount, const std::vector<uint8>& binaryData);
-        uint32 sendTextMessageReq(int32 id, const B1String& message, uint32 timeout);    //  return request number, 0 if not sent.
-        SEND_RESULT sendTextMessageRsp(int32 id, uint32 requestNumber, const B1String& message);
+        bool containsSiteWorkerID(int32 siteWorkerID) const;
+        void sendTextMessageToAllSessions(const B1String& message, std::set<int32>* sentSiteWorkerIDs = nullptr);   //  Hello accepted sessions only.
+        SEND_RESULT sendBinary(int32 siteWorkerID, int32 index, int32 indexCount, const std::vector<uint8>& binaryData);
+        uint32 sendTextMessageReq(int32 siteWorkerID, const B1String& message, uint32 timeout);    //  return request number, 0 if not sent.
+        SEND_RESULT sendTextMessageRsp(int32 siteWorkerID, uint32 requestNumber, const B1String& message);
     };
 }   //  !Ella
 

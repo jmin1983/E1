@@ -28,6 +28,7 @@ namespace Ella {
     //      WorkerID: 128 bits UUID, file created by the install script (not in the AS).
     //      SiteWorkerID: "SiteWorkerID" field of "System:ProductInfo", integer given by FAS when the Worker is registered.
     //                    unique only in a site. (Site: the factory site such as YMTC or Hynix, same as Singal.)
+    //      ControllerType: "ControllerType" field of "System:ProductInfo", hardware of the Worker. CONTROLLER_TYPE_UNKNOWN if none.
     //  values of SITE / TYPE are defined by products from SITE_RESERVED_BEGIN / TYPE_RESERVED_BEGIN (same as SampleSDK).
     class E1ProductIdentifier {
     public:
@@ -42,6 +43,10 @@ namespace Ella {
             TYPE_UNKNOWN = -1,
             TYPE_RESERVED_BEGIN = 1001,
         };
+        enum CONTROLLER_TYPE {
+            CONTROLLER_TYPE_UNKNOWN = -1,
+            CONTROLLER_TYPE_RESERVED_BEGIN = 1001,
+        };
     private:
         enum CONSTS {
             CONSTS_WORKER_ID_HEX_LENGTH = 32,   //  128 bits.
@@ -50,7 +55,8 @@ namespace Ella {
         const int32 _serviceID;
         int32 _site;
         int32 _type;
-        int32 _siteWorkerID;      //  E1Consts::ID_INVALID if not registered yet, or a server Worker.
+        int32 _controllerType;
+        int32 _siteWorkerID;      //  E1Consts::ID_INVALID if not assigned yet.
         B1String _timeZone;
         B1String _workerID;
     private:
@@ -69,6 +75,7 @@ namespace Ella {
         int32 serviceID() const { return _serviceID; }
         int32 site() const { return _site; }
         int32 type() const { return _type; }
+        int32 controllerType() const { return _controllerType; }
         int32 siteWorkerID() const { return _siteWorkerID; }
         const B1String& timeZone() const { return _timeZone; }
         const B1String& workerID() const { return _workerID; }

@@ -17,14 +17,14 @@
 #endif
 
 namespace Ella {
-    //  called only for the sessions whose Hello is accepted.
+    //  called only for the sessions whose Hello is accepted. siteWorkerID: SiteWorkerID of the Worker on the other end of the session.
     class E1BaseServerSessionMessageListener {
     public:
-        virtual void onRecvServerDataTextMessage(B1String&& message) {}
-        virtual void onRecvServerDataTextMessageBunch(int32 index, int32 indexCount, B1String&& message) {}
-        virtual void onRecvServerDataBinary(int32 index, int32 indexCount, std::vector<uint8>&& binaryData) {}
-        virtual void onRecvServerDataTextMessageReq(uint32 requestNumber, B1String&& message) {}
-        virtual void onServerSessionRequestResult(uint32 requestNumber, int32 result, B1String&& response) {}  //  E1BaseProtocol::REQUEST_RESULT.
+        virtual void onRecvServerDataTextMessage(int32 siteWorkerID, B1String&& message) {}
+        virtual void onRecvServerDataTextMessageBunch(int32 siteWorkerID, int32 index, int32 indexCount, B1String&& message) {}
+        virtual void onRecvServerDataBinary(int32 siteWorkerID, int32 index, int32 indexCount, std::vector<uint8>&& binaryData) {}
+        virtual void onRecvServerDataTextMessageReq(int32 siteWorkerID, uint32 requestNumber, B1String&& message) {}
+        virtual void onServerSessionRequestResult(int32 siteWorkerID, uint32 requestNumber, int32 result, B1String&& response) {}  //  E1BaseProtocol::REQUEST_RESULT.
     };
 }   //  !Ella
 

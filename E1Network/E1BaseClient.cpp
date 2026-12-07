@@ -57,9 +57,9 @@ auto E1BaseClient::createSession(B1ClientSocket* clientSocket, void* param) -> B
     return createE1BaseClientSession(clientSocket, param);
 }
 
-int32 E1BaseClient::connectionStatus(int32 id) const
+int32 E1BaseClient::connectionStatus(int32 handleID) const
 {
-    if (auto session = sessionManager()->getBaseSessionByHandleID(id)) {
+    if (auto session = sessionManager()->getBaseSessionByHandleID(handleID)) {
         return session->currentConnectionStatus();
     }
     else {
@@ -105,40 +105,50 @@ void E1BaseClient::finalize()
     _packetMaker.reset();
 }
 
-bool E1BaseClient::connect(const B1String& address, uint16 port, int32 id, void* param)
+bool E1BaseClient::connect(const B1String& address, uint16 port, int32 handleID, void* param)
 {
-    auto clientHandle = B1BaseClient::connect(address.copy(), port, param, id);
+    auto clientHandle = B1BaseClient::connect(address.copy(), port, param, handleID);
     if (nullptr == clientHandle) {
-        B1LOG("unable to connect: address[%s], port[%d], id[%d], protocol[%s]", address.cString(), port, id, _protocolName.cString());
+        B1LOG("unable to connect: address[%s], port[%d], handle_id[%d], protocol[%s]", address.cString(), port, handleID, _protocolName.cString());
         return false;
     }
     return true;
 }
 
-bool E1BaseClient::isConnected(int32 id, int32* reason) const
+bool E1BaseClient::isConnected(int32 handleID, int32* reason) const
 {
-    if (auto session = sessionManager()->getBaseSessionByHandleID(id)) {
+    if (auto session = sessionManager()->getBaseSessionByHandleID(handleID)) {
         return session->isConnected();
     }
     else {
         if (reason) {
-            *reason = SEND_RESULT_NO_ID_FOUND;
+            *reason = SEND_RESULT_NO_HANDLE_ID_FOUND;
         }
         return false;
     }
 }
 
-bool E1BaseClient::isHelloAccepted(int32 id) const
+bool E1BaseClient::isHelloAccepted(int32 handleID) const
 {
-    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(id)) {
+    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(handleID)) {
         return session->isConnected() && session->isHelloAccepted();
     }
     return false;
 }
 
-auto E1BaseClient::sendTextMessage(int32 id, const B1String& message, bool isEssential) -> SEND_RESULT
+int32 E1BaseClient::peerSiteWorkerID(int32 handleID) const
 {
-    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(id)) {
+    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(handleID)) {
+        if (session->isConnected() && session->isHelloAccepted()) {
+            return session->peerSiteWorkerID();
+        }
+    }
+    return E1Consts::ID_INVALID;
+}
+
+auto E1BaseClient::sendTextMessage(int32 handleID, const B1String& message, bool isEssential) -> SEND_RESULT
+{
+    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(handleID)) {
         if (session->trySendData(packetMaker()->makeDataTextMessage(message), isEssential)) {
             return SEND_RESULT_SUCCESS;
         }
@@ -148,13 +158,13 @@ auto E1BaseClient::sendTextMessage(int32 id, const B1String& message, bool isEss
         return session->isHelloAccepted() ? SEND_RESULT_NETWORK_ERROR : SEND_RESULT_HELLO_NOT_ACCEPTED;
     }
     else {
-        return SEND_RESULT_NO_ID_FOUND;
+        return SEND_RESULT_NO_HANDLE_ID_FOUND;
     }
 }
 
-auto E1BaseClient::sendTextMessageBunch(int32 id, int32 index, int32 indexCount, const B1String& message) -> SEND_RESULT
+auto E1BaseClient::sendTextMessageBunch(int32 handleID, int32 index, int32 indexCount, const B1String& message) -> SEND_RESULT
 {
-    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(id)) {
+    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(handleID)) {
         if (session->isHelloAccepted() != true) {
             return SEND_RESULT_HELLO_NOT_ACCEPTED;
         }
@@ -164,11 +174,11 @@ auto E1BaseClient::sendTextMessageBunch(int32 id, int32 index, int32 indexCount,
         return SEND_RESULT_SUCCESS;
     }
     else {
-        return SEND_RESULT_NO_ID_FOUND;
+        return SEND_RESULT_NO_HANDLE_ID_FOUND;
     }
 }
 
-void E1BaseClient::sendTextMessageToAllSessions(const B1String& message, std::set<int32>* sentIDs)
+void E1BaseClient::sendTextMessageToAllSessions(const B1String& message, std::set<int32>* sentHandleIDs)
 {
     auto sessions = sessionManager()->getAllSessions();
     if (sessions.empty()) {
@@ -181,12 +191,12 @@ void E1BaseClient::sendTextMessageToAllSessions(const B1String& message, std::se
                 continue;
             }
             if (session->sendData(packet)) {
-                if (sentIDs) {
-                    sentIDs->insert(session->sessionHandleID());
+                if (sentHandleIDs) {
+                    sentHandleIDs->insert(session->sessionHandleID());
                 }
             }
             else {
-                B1LOG("send all client sesssions failed: id[%d]", session->sessionHandleID());
+                B1LOG("send all client sesssions failed: handle_id[%d]", session->sessionHandleID());
             }
         }
         else {
@@ -195,9 +205,9 @@ void E1BaseClient::sendTextMessageToAllSessions(const B1String& message, std::se
     }
 }
 
-auto E1BaseClient::sendBinary(int32 id, int32 index, int32 indexCount, const std::vector<uint8>& binaryData) -> SEND_RESULT
+auto E1BaseClient::sendBinary(int32 handleID, int32 index, int32 indexCount, const std::vector<uint8>& binaryData) -> SEND_RESULT
 {
-    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(id)) {
+    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(handleID)) {
         if (session->isHelloAccepted() != true) {
             return SEND_RESULT_HELLO_NOT_ACCEPTED;
         }
@@ -207,13 +217,13 @@ auto E1BaseClient::sendBinary(int32 id, int32 index, int32 indexCount, const std
         return SEND_RESULT_SUCCESS;
     }
     else {
-        return SEND_RESULT_NO_ID_FOUND;
+        return SEND_RESULT_NO_HANDLE_ID_FOUND;
     }
 }
 
-uint32 E1BaseClient::sendTextMessageReq(int32 id, const B1String& message, uint32 timeout)
+uint32 E1BaseClient::sendTextMessageReq(int32 handleID, const B1String& message, uint32 timeout)
 {
-    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(id)) {
+    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(handleID)) {
         if (session->isHelloAccepted() != true) {
             return 0;
         }
@@ -222,9 +232,9 @@ uint32 E1BaseClient::sendTextMessageReq(int32 id, const B1String& message, uint3
     return 0;
 }
 
-auto E1BaseClient::sendTextMessageRsp(int32 id, uint32 requestNumber, const B1String& message) -> SEND_RESULT
+auto E1BaseClient::sendTextMessageRsp(int32 handleID, uint32 requestNumber, const B1String& message) -> SEND_RESULT
 {
-    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(id)) {
+    if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(handleID)) {
         if (session->isHelloAccepted() != true) {
             return SEND_RESULT_HELLO_NOT_ACCEPTED;
         }
@@ -234,6 +244,6 @@ auto E1BaseClient::sendTextMessageRsp(int32 id, uint32 requestNumber, const B1St
         return SEND_RESULT_SUCCESS;
     }
     else {
-        return SEND_RESULT_NO_ID_FOUND;
+        return SEND_RESULT_NO_HANDLE_ID_FOUND;
     }
 }

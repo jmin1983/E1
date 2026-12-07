@@ -28,7 +28,7 @@ namespace Ella {
     class E1BasePacketMaker;
     class E1BaseServer;
     class E1BaseServerSessionMessageListener;
-    //  same as D1BaseServerSession, except: id is SiteWorkerID given by the accepted Hello (instead of NOTIFY_ID).
+    //  same as D1BaseServerSession, except: the session is identified by the SiteWorkerID given by the accepted Hello (instead of NOTIFY_ID).
     //  not accepted: the connection is kept with alive check, application messages are ignored, and the Hello is checked again on recheckHello() of the server.
     class E1BaseServerSession : protected E1BasePacketAnalyzer
                               , public B1ArrayBufferServerSession {
@@ -47,7 +47,7 @@ namespace Ella {
         E1BaseRequestManager _requestManager;
     protected:
         E1BaseServer* _owner;
-        std::atomic<int32> _id;     //  SiteWorkerID. E1Consts::ID_INVALID until the Hello is accepted.
+        std::atomic<int32> _siteWorkerID;   //  SiteWorkerID of the Worker on the other end. E1Consts::ID_INVALID until the Hello is accepted.
         E1BaseServerSessionMessageListener* _messageListener;
     private:
         void checkHello();
@@ -72,8 +72,8 @@ namespace Ella {
         bool sendData(const std::vector<uint8>& data);
         uint32 sendTextMessageReq(const B1String& message, uint32 timeout);    //  return 0 if not sent. the result may be notified before this returns.
         bool sendTextMessageRsp(uint32 requestNumber, const B1String& message);
-        bool isValidID() const;
-        int32 id() const { return _id; }
+        bool isHelloAccepted() const;
+        int32 siteWorkerID() const { return _siteWorkerID; }
     };
 }   //  !Ella
 

@@ -45,6 +45,7 @@ namespace Ella {
         uint64 _lastReconnectTick;
         uint64 _nextReconnectInterval;
         std::atomic<int32> _helloResult;     //  E1BaseProtocol::HELLO_RESULT.
+        std::atomic<int32> _peerSiteWorkerID;   //  from the accepted Hello. E1Consts::ID_INVALID if not accepted.
         E1BaseRequestManager _requestManager;
         B1Lock _essentialMessagesLock;
         std::list<std::vector<uint8> > _essentialMessages;
@@ -81,6 +82,7 @@ namespace Ella {
         bool sendTextMessageRsp(uint32 requestNumber, const B1String& message);
         int32 helloResult() const { return _helloResult; }
         bool isHelloAccepted() const;
+        int32 peerSiteWorkerID() const { return _peerSiteWorkerID; }
     };
 }   //  !Ella
 

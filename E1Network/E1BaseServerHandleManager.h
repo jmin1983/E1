@@ -21,19 +21,19 @@
 #include <map>
 
 namespace Ella {
-    //  same as D1BaseServerHandleManager. id is SiteWorkerID.
+    //  same as D1BaseServerHandleManager, keyed by SiteWorkerID.
     class E1BaseServerHandleManager {
     public:
         E1BaseServerHandleManager();
         virtual ~E1BaseServerHandleManager();
     protected:
-        std::map<int32, int32> _idHandleMap;  //  map<site_worker_id, server_handle_id>
-        mutable B1Lock _idHandleMapLock;
+        std::map<int32, int32> _siteWorkerIDHandleMap;  //  map<site_worker_id, server_handle_id>
+        mutable B1Lock _siteWorkerIDHandleMapLock;
     public:
-        bool containsID(int32 id) const;
-        bool addID(int32 id, int32 serverHandleID);
-        void removeID(int32 id);
-        int32 getServerHandleID(int32 id) const;
+        bool containsSiteWorkerID(int32 siteWorkerID) const;
+        bool addSiteWorkerID(int32 siteWorkerID, int32 serverHandleID);
+        void removeSiteWorkerID(int32 siteWorkerID);
+        int32 getServerHandleID(int32 siteWorkerID) const;
     };
 }   //  !Ella
 

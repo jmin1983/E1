@@ -40,11 +40,13 @@ namespace Ella {
     protected:
         virtual int32 messageCount() const = 0;
         virtual bool implInitialize() = 0;
-        virtual MESSAGE_RESULT implAnalyzeMessage(int32 message, const B1Archive& archive, uint32 requestNumber) const = 0;
+        virtual MESSAGE_RESULT implAnalyzeMessage(int32 message, const B1Archive& archive, int32 siteWorkerID, uint32 requestNumber) const = 0;
     public:
         bool initialize();
         void finalize();
-        MESSAGE_RESULT analyzeMessage(const B1String& message, uint32 requestNumber = 0) const;    //  requestNumber: 0 if not a Req.
+        //  siteWorkerID: SiteWorkerID of the Worker on the other end of the E-base connection the message came in on. E1Consts::ID_INVALID if not received on an E-base connection (ex. local AS).
+        //  requestNumber: 0 if not a Req.
+        MESSAGE_RESULT analyzeMessage(const B1String& message, int32 siteWorkerID, uint32 requestNumber = 0) const;
     };
 }   //  !Ella
 

@@ -17,6 +17,8 @@
 
 #include <B1Base/B1TickUtil.h>
 
+#include <E1Base/E1Consts.h>
+
 using namespace Ella;
 
 E1BaseClientSession::E1BaseClientSession(B1ClientSocket* clientSocket, B1BaseClientSessionListener* listener, E1BaseClient* owner, int32 maxAliveCount,
@@ -28,6 +30,7 @@ E1BaseClientSession::E1BaseClientSession(B1ClientSocket* clientSocket, B1BaseCli
     , _lastReconnectTick(0)
     , _nextReconnectInterval(generateNextReconnectInterval())
     , _helloResult(E1BaseProtocol::HELLO_RESULT_NOT_CHECKED)
+    , _peerSiteWorkerID(E1Consts::ID_INVALID)
     , _owner(owner)
     , _messageListener(messageListener)
 {
@@ -45,13 +48,14 @@ void E1BaseClientSession::implOnProtocolTypeAliveCheck()
 void E1BaseClientSession::implOnProtocolTypeHelloRsp(E1BaseProtocol::DataHelloRsp&& hello)
 {
     resetAliveCheckCount();
-    B1LOG("hello result received: id[%d], result[%d], reason[%s]", sessionHandleID(), hello._result, hello._reason.cString());
+    B1LOG("hello result received: handle_id[%d], result[%d], peer_site_worker_id[%d], reason[%s]", sessionHandleID(), hello._result, hello._siteWorkerID, hello._reason.cString());
+    _peerSiteWorkerID = E1BaseProtocol::HELLO_RESULT_ACCEPTED == hello._result ? hello._siteWorkerID : static_cast<int32>(E1Consts::ID_INVALID);
     _helloResult = hello._result;
     if (isHelloAccepted()) {
         sendEssentialMessages();
     }
     if (_messageListener) {
-        _messageListener->onClientSessionHelloResult(hello._result, hello._reason);
+        _messageListener->onClientSessionHelloResult(sessionHandleID(), hello._result, hello._reason);
     }
 }
 
@@ -59,7 +63,7 @@ void E1BaseClientSession::implOnProtocolTypeTextMessage(B1String&& message)
 {
     resetAliveCheckCount();
     if (_messageListener) {
-        _messageListener->onRecvClientDataTextMessage(std::move(message));
+        _messageListener->onRecvClientDataTextMessage(sessionHandleID(), _peerSiteWorkerID, std::move(message));
     }
 }
 
@@ -67,7 +71,7 @@ void E1BaseClientSession::implOnProtocolTypeTextMessageBunch(int32 index, int32 
 {
     resetAliveCheckCount();
     if (_messageListener) {
-        _messageListener->onRecvClientDataTextMessageBunch(index, indexCount, std::move(message));
+        _messageListener->onRecvClientDataTextMessageBunch(sessionHandleID(), _peerSiteWorkerID, index, indexCount, std::move(message));
     }
 }
 
@@ -75,7 +79,7 @@ void E1BaseClientSession::implOnProtocolTypeBinary(int32 index, int32 indexCount
 {
     resetAliveCheckCount();
     if (_messageListener) {
-        _messageListener->onRecvClientDataBinary(index, indexCount, std::move(binaryData));
+        _messageListener->onRecvClientDataBinary(sessionHandleID(), _peerSiteWorkerID, index, indexCount, std::move(binaryData));
     }
 }
 
@@ -83,7 +87,7 @@ void E1BaseClientSession::implOnProtocolTypeTextMessageReq(uint32 requestNumber,
 {
     resetAliveCheckCount();
     if (_messageListener) {
-        _messageListener->onRecvClientDataTextMessageReq(requestNumber, std::move(message));
+        _messageListener->onRecvClientDataTextMessageReq(sessionHandleID(), _peerSiteWorkerID, requestNumber, std::move(message));
     }
 }
 
@@ -91,11 +95,11 @@ void E1BaseClientSession::implOnProtocolTypeTextMessageRsp(uint32 requestNumber,
 {
     resetAliveCheckCount();
     if (_requestManager.removeRequest(requestNumber) != true) {
-        B1LOG("response of no waiting request ignored: id[%d], request_number[%u]", sessionHandleID(), requestNumber);
+        B1LOG("response of no waiting request ignored: handle_id[%d], request_number[%u]", sessionHandleID(), requestNumber);
         return;
     }
     if (_messageListener) {
-        _messageListener->onClientSessionRequestResult(requestNumber, E1BaseProtocol::REQUEST_RESULT_SUCCESS, std::move(message));
+        _messageListener->onClientSessionRequestResult(sessionHandleID(), requestNumber, E1BaseProtocol::REQUEST_RESULT_SUCCESS, std::move(message));
     }
 }
 
@@ -108,9 +112,10 @@ void E1BaseClientSession::onReadComplete(uint8* data, size_t dataSize)
 
 void E1BaseClientSession::implOnConnect()
 {
-    B1LOG("session connected -> clear buffer: id:[%d]", sessionHandleID());
+    B1LOG("session connected -> clear buffer: handle_id[%d]", sessionHandleID());
     resetAliveCheckCount();
     _helloResult = E1BaseProtocol::HELLO_RESULT_NOT_CHECKED;
+    _peerSiteWorkerID = E1Consts::ID_INVALID;
     clearBuffer();
     B1ArrayBufferClientSession::implOnConnect();
 }
@@ -125,19 +130,19 @@ void E1BaseClientSession::implProcessConnected(bool firstConnectedProcess)
 {
     if (firstConnectedProcess) {
         auto hello = owner()->helloReq();
-        B1LOG("send hello: id[%d], site_worker_id[%d], worker_id[%s], protocol[%s], build_num[%d]",
+        B1LOG("send hello: handle_id[%d], site_worker_id[%d], worker_id[%s], protocol[%s], build_num[%d]",
               sessionHandleID(), hello._siteWorkerID, hello._workerID.cString(), hello._protocolName.cString(), hello._buildNum);
         sendData(packetMaker()->makeDataHelloReq(hello));
     }
     else {
         sendData(packetMaker()->makeDataAliveCheck());
         if (++_aliveCheckCount > _maxAliveCount) {
-            B1LOG("alive check failed -> client force to disconnect: id[%d], aliveCheckCount[%d], maxAliveCount[%d]", sessionHandleID(), _aliveCheckCount.load(), _maxAliveCount);
+            B1LOG("alive check failed -> client force to disconnect: handle_id[%d], aliveCheckCount[%d], maxAliveCount[%d]", sessionHandleID(), _aliveCheckCount.load(), _maxAliveCount);
             disconnect();
         }
     }
     if (firstConnectedProcess && _messageListener) {
-        _messageListener->onClientSessionConnected();
+        _messageListener->onClientSessionConnected(sessionHandleID());
     }
     if (isHelloAccepted()) {
         sendEssentialMessages();
@@ -180,9 +185,9 @@ bool E1BaseClientSession::sendData(const std::vector<uint8>& data)
 void E1BaseClientSession::notifyRequestResults(const std::list<uint32>& requestNumbers, int32 result)
 {
     for (uint32 requestNumber : requestNumbers) {
-        B1LOG("request failed: id[%d], request_number[%u], result[%d]", sessionHandleID(), requestNumber, result);
+        B1LOG("request failed: handle_id[%d], request_number[%u], result[%d]", sessionHandleID(), requestNumber, result);
         if (_messageListener) {
-            _messageListener->onClientSessionRequestResult(requestNumber, result, B1String());
+            _messageListener->onClientSessionRequestResult(sessionHandleID(), requestNumber, result, B1String());
         }
     }
 }
@@ -197,7 +202,7 @@ void E1BaseClientSession::sendEssentialMessagesWithoutLock()
 {
     while (_essentialMessages.empty() != true) {
         if (writeData(_essentialMessages.front()) != true) {
-            B1LOG("send essential_messages failed -> keep remains: id[%d], count[%u]", sessionHandleID(), static_cast<uint32>(_essentialMessages.size()));
+            B1LOG("send essential_messages failed -> keep remains: handle_id[%d], count[%u]", sessionHandleID(), static_cast<uint32>(_essentialMessages.size()));
             break;
         }
         _essentialMessages.pop_front();
@@ -217,7 +222,7 @@ bool E1BaseClientSession::trySendData(const std::vector<uint8>& data, bool isEss
     }
     if (isEssential) {
         if (_essentialMessages.size() >= CONSTS_MAX_ESSENTIAL_MESSAGE_COUNT) {
-            B1LOG("essential_messages full -> drop the oldest: id[%d], count[%u]", sessionHandleID(), static_cast<uint32>(_essentialMessages.size()));
+            B1LOG("essential_messages full -> drop the oldest: handle_id[%d], count[%u]", sessionHandleID(), static_cast<uint32>(_essentialMessages.size()));
             _essentialMessages.pop_front();
         }
         _essentialMessages.push_back(data);

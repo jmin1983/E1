@@ -30,6 +30,7 @@ E1BaseServer::E1BaseServer(B1String&& protocolName, int32 maxAliveCount, int32 a
     , _packetMaker()
     , _helloCheckCountLock()
     , _helloCheckCount(0)
+    , _helloSiteWorkerID(E1Consts::ID_INVALID)
 {
 }
 
@@ -95,6 +96,11 @@ int32 E1BaseServer::helloCheckCount() const
     return _helloCheckCount;
 }
 
+void E1BaseServer::setHello(int32 siteWorkerID)
+{
+    _helloSiteWorkerID = siteWorkerID;
+}
+
 bool E1BaseServer::initialize(int32 port)
 {
     _packetMaker = createPacketMaker();
@@ -118,9 +124,9 @@ void E1BaseServer::finalize()
     _packetMaker.reset();
 }
 
-auto E1BaseServer::sendTextMessage(int32 id, const B1String& message) -> SEND_RESULT
+auto E1BaseServer::sendTextMessage(int32 siteWorkerID, const B1String& message) -> SEND_RESULT
 {
-    const int32 handleID = _handleManager->getServerHandleID(id);
+    const int32 handleID = _handleManager->getServerHandleID(siteWorkerID);
     if (auto session = sessionManager()->getSessionByHandleID<E1BaseServerSession>(handleID)) {
         if (session->sendData(packetMaker()->makeDataTextMessage(message)) != true) {
             return SEND_RESULT_NETWORK_ERROR;
@@ -128,13 +134,13 @@ auto E1BaseServer::sendTextMessage(int32 id, const B1String& message) -> SEND_RE
         return SEND_RESULT_SUCCESS;
     }
     else {
-        return SEND_RESULT_NO_ID_FOUND;
+        return SEND_RESULT_NO_SITE_WORKER_ID_FOUND;
     }
 }
 
-auto E1BaseServer::sendTextMessageBunch(int32 id, int32 index, int32 indexCount, const B1String& message) -> SEND_RESULT
+auto E1BaseServer::sendTextMessageBunch(int32 siteWorkerID, int32 index, int32 indexCount, const B1String& message) -> SEND_RESULT
 {
-    const int32 handleID = _handleManager->getServerHandleID(id);
+    const int32 handleID = _handleManager->getServerHandleID(siteWorkerID);
     if (auto session = sessionManager()->getSessionByHandleID<E1BaseServerSession>(handleID)) {
         if (session->sendData(packetMaker()->makeDataTextMessageBunch(index, indexCount, message)) != true) {
             return SEND_RESULT_NETWORK_ERROR;
@@ -142,16 +148,16 @@ auto E1BaseServer::sendTextMessageBunch(int32 id, int32 index, int32 indexCount,
         return SEND_RESULT_SUCCESS;
     }
     else {
-        return SEND_RESULT_NO_ID_FOUND;
+        return SEND_RESULT_NO_SITE_WORKER_ID_FOUND;
     }
 }
 
-bool E1BaseServer::containsID(int32 id) const
+bool E1BaseServer::containsSiteWorkerID(int32 siteWorkerID) const
 {
-    return _handleManager->containsID(id);
+    return _handleManager->containsSiteWorkerID(siteWorkerID);
 }
 
-void E1BaseServer::sendTextMessageToAllSessions(const B1String& message, std::set<int32>* sentIDs)
+void E1BaseServer::sendTextMessageToAllSessions(const B1String& message, std::set<int32>* sentSiteWorkerIDs)
 {
     auto sessions = sessionManager()->getAllSessions();
     if (sessions.empty()) {
@@ -160,16 +166,16 @@ void E1BaseServer::sendTextMessageToAllSessions(const B1String& message, std::se
     auto packet = packetMaker()->makeDataTextMessage(message);
     for (const auto& sessionsPair : sessions) {
         if (auto session = std::dynamic_pointer_cast<E1BaseServerSession>(sessionsPair.second._session)) {
-            if (session->isValidID() != true) {
+            if (session->isHelloAccepted() != true) {
                 continue;
             }
             if (session->sendData(packet)) {
-                if (sentIDs) {
-                    sentIDs->insert(session->id());
+                if (sentSiteWorkerIDs) {
+                    sentSiteWorkerIDs->insert(session->siteWorkerID());
                 }
             }
             else {
-                B1LOG("send all server sesssion failed: id[%d]", session->id());
+                B1LOG("send all server sesssion failed: site_worker_id[%d]", session->siteWorkerID());
             }
         }
         else {
@@ -178,9 +184,9 @@ void E1BaseServer::sendTextMessageToAllSessions(const B1String& message, std::se
     }
 }
 
-auto E1BaseServer::sendBinary(int32 id, int32 index, int32 indexCount, const std::vector<uint8>& binaryData) -> SEND_RESULT
+auto E1BaseServer::sendBinary(int32 siteWorkerID, int32 index, int32 indexCount, const std::vector<uint8>& binaryData) -> SEND_RESULT
 {
-    const int32 handleID = _handleManager->getServerHandleID(id);
+    const int32 handleID = _handleManager->getServerHandleID(siteWorkerID);
     if (auto session = sessionManager()->getSessionByHandleID<E1BaseServerSession>(handleID)) {
         if (session->sendData(packetMaker()->makeDataBinary(index, indexCount, binaryData)) != true) {
             return SEND_RESULT_NETWORK_ERROR;
@@ -188,22 +194,22 @@ auto E1BaseServer::sendBinary(int32 id, int32 index, int32 indexCount, const std
         return SEND_RESULT_SUCCESS;
     }
     else {
-        return SEND_RESULT_NO_ID_FOUND;
+        return SEND_RESULT_NO_SITE_WORKER_ID_FOUND;
     }
 }
 
-uint32 E1BaseServer::sendTextMessageReq(int32 id, const B1String& message, uint32 timeout)
+uint32 E1BaseServer::sendTextMessageReq(int32 siteWorkerID, const B1String& message, uint32 timeout)
 {
-    const int32 handleID = _handleManager->getServerHandleID(id);
+    const int32 handleID = _handleManager->getServerHandleID(siteWorkerID);
     if (auto session = sessionManager()->getSessionByHandleID<E1BaseServerSession>(handleID)) {
         return session->sendTextMessageReq(message, timeout);
     }
     return 0;
 }
 
-auto E1BaseServer::sendTextMessageRsp(int32 id, uint32 requestNumber, const B1String& message) -> SEND_RESULT
+auto E1BaseServer::sendTextMessageRsp(int32 siteWorkerID, uint32 requestNumber, const B1String& message) -> SEND_RESULT
 {
-    const int32 handleID = _handleManager->getServerHandleID(id);
+    const int32 handleID = _handleManager->getServerHandleID(siteWorkerID);
     if (auto session = sessionManager()->getSessionByHandleID<E1BaseServerSession>(handleID)) {
         if (session->sendTextMessageRsp(requestNumber, message) != true) {
             return SEND_RESULT_NETWORK_ERROR;
@@ -211,6 +217,6 @@ auto E1BaseServer::sendTextMessageRsp(int32 id, uint32 requestNumber, const B1St
         return SEND_RESULT_SUCCESS;
     }
     else {
-        return SEND_RESULT_NO_ID_FOUND;
+        return SEND_RESULT_NO_SITE_WORKER_ID_FOUND;
     }
 }

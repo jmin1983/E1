@@ -53,14 +53,16 @@ auto E1BasePacketMaker::makeDataHelloReq(const E1BaseProtocol::DataHelloReq& hel
     return buffer;
 }
 
-auto E1BasePacketMaker::makeDataHelloRsp(int32 result, const B1String& reason) -> std::vector<uint8>
+auto E1BasePacketMaker::makeDataHelloRsp(int32 result, int32 siteWorkerID, const B1String& reason) -> std::vector<uint8>
 {
     E1BaseProtocol::Header header(E1BaseProtocol::Header::TYPE_HELLO_RSP);
     int32 dataResult = TO_INT32_FOR_NETWORK(result);
+    int32 dataSiteWorkerID = TO_INT32_FOR_NETWORK(siteWorkerID);
     std::vector<uint8> buffer;
-    buffer.reserve(sizeof(header) + sizeof(dataResult) + sizeof(uint32) + reason.length() + 1);
+    buffer.reserve(sizeof(header) + sizeof(dataResult) + sizeof(dataSiteWorkerID) + sizeof(uint32) + reason.length() + 1);
     buffer.insert(buffer.end(), (uint8*)&header, (uint8*)&header + sizeof(header));
     buffer.insert(buffer.end(), (uint8*)&dataResult, (uint8*)&dataResult + sizeof(dataResult));
+    buffer.insert(buffer.end(), (uint8*)&dataSiteWorkerID, (uint8*)&dataSiteWorkerID + sizeof(dataSiteWorkerID));
     appendText(reason, &buffer);
     return buffer;
 }
