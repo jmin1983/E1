@@ -20,7 +20,7 @@
 
 #include <E1Base/E1RedisHashmapObject.h>
 #include <E1Message/E1NotifiableObject.h>
-#include <E1ServiceArbitration/E1RegisteredWorker.h>
+#include <E1Service/E1RegisteredWorker.h>
 
 #include <vector>
 

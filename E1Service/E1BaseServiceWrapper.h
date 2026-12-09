@@ -1,16 +1,16 @@
 //
 // E1BaseServiceWrapper.h
 //
-// Library: E1Base
-// Package: E1Base
-// Module:  E1Base
+// Library: E1Service
+// Package: E1Service
+// Module:  E1Service
 //
 // Written by jmin1983@gmail.com
 // Feel free to use, for any purpose.
 //
 
-#ifndef _E1BASE_BASE_SERVICE_WRAPPER_H
-#define _E1BASE_BASE_SERVICE_WRAPPER_H
+#ifndef _E1SERVICE_BASE_SERVICE_WRAPPER_H
+#define _E1SERVICE_BASE_SERVICE_WRAPPER_H
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1020)
 #pragma once
@@ -204,4 +204,4 @@ namespace Ella {
     };
 }   //  !Ella
 
-#endif  // !_E1BASE_BASE_SERVICE_WRAPPER_H
+#endif  // !_E1SERVICE_BASE_SERVICE_WRAPPER_H

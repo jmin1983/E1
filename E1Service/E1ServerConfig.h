@@ -1,16 +1,16 @@
 //
 // E1ServerConfig.h
 //
-// Library: E1ServiceArbitration
-// Package: E1ServiceArbitration
-// Module:  E1ServiceArbitration
+// Library: E1Service
+// Package: E1Service
+// Module:  E1Service
 //
 // Written by jmin1983@gmail.com
 // Feel free to use, for any purpose.
 //
 
-#ifndef _E1SERVICEARBITRATION_SERVER_CONFIG_H
-#define _E1SERVICEARBITRATION_SERVER_CONFIG_H
+#ifndef _E1SERVICE_SERVER_CONFIG_H
+#define _E1SERVICE_SERVER_CONFIG_H
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1020)
 #pragma once
@@ -21,7 +21,7 @@
 #include <E1Base/E1RedisHashmapObject.h>
 #include <E1Message/E1NotifiableObject.h>
 #include <E1Network/E1BaseProtocol.h>
-#include <E1ServiceArbitration/E1RegisteredWorker.h>
+#include <E1Service/E1RegisteredWorker.h>
 
 #include <vector>
 
@@ -54,4 +54,4 @@ namespace Ella {
     };
 }   //  !Ella
 
-#endif  // !_E1SERVICEARBITRATION_SERVER_CONFIG_H
+#endif  // !_E1SERVICE_SERVER_CONFIG_H

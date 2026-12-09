@@ -16,7 +16,7 @@
 #pragma once
 #endif
 
-#include <E1ServiceArbitration/E1RegisteredWorkerServer.h>
+#include <E1Service/E1RegisteredWorkerServer.h>
 
 namespace Ella {
     class E1BaseServerSessionMessageListener;

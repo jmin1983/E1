@@ -1,15 +1,15 @@
 //
 // E1RegistrationList.cpp
 //
-// Library: E1ServiceArbitration
-// Package: E1ServiceArbitration
-// Module:  E1ServiceArbitration
+// Library: E1Service
+// Package: E1Service
+// Module:  E1Service
 //
 // Written by jmin1983@gmail.com
 // Feel free to use, for any purpose.
 //
 
-#include "E1ServiceArbitration.h"
+#include "E1Service.h"
 #include "E1RegistrationList.h"
 #include "E1RegistrationListMsg.h"
 

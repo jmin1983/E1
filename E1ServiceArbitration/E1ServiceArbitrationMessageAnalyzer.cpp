@@ -38,12 +38,13 @@
 #include "E1OASMsgStandbyExcludeReq.h"
 #include "E1OASMsgStandbyExcludeRsp.h"
 #include "E1OperatorStateMsg.h"
-#include "E1RegistrationListMsg.h"
-#include "E1ServerConfigMsg.h"
 #include "E1ServiceArbitrationMessageAnalyzer.h"
 #include "E1ServiceArbitrationMessageAnalyzerListener.h"
 
 #include <B1Base/B1Archive.h>
+
+#include <E1Service/E1RegistrationListMsg.h>
+#include <E1Service/E1ServerConfigMsg.h>
 
 using namespace Ella;
 

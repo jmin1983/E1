@@ -1,16 +1,16 @@
 //
 // E1ServerConfigMsg.h
 //
-// Library: E1ServiceArbitration
-// Package: E1ServiceArbitration
-// Module:  E1ServiceArbitration
+// Library: E1Service
+// Package: E1Service
+// Module:  E1Service
 //
 // Written by jmin1983@gmail.com
 // Feel free to use, for any purpose.
 //
 
-#ifndef _E1SERVICEARBITRATION_SERVER_CONFIG_MSG_H
-#define _E1SERVICEARBITRATION_SERVER_CONFIG_MSG_H
+#ifndef _E1SERVICE_SERVER_CONFIG_MSG_H
+#define _E1SERVICE_SERVER_CONFIG_MSG_H
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1020)
 #pragma once
@@ -38,4 +38,4 @@ namespace Ella {
     };
 }   //  !Ella
 
-#endif  // !_E1SERVICEARBITRATION_SERVER_CONFIG_MSG_H
+#endif  // !_E1SERVICE_SERVER_CONFIG_MSG_H

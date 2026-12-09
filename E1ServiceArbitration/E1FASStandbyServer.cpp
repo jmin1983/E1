@@ -12,9 +12,9 @@
 #include "E1ServiceArbitration.h"
 #include "E1FASMsgEpochReplicaRsp.h"
 #include "E1FASStandbyServer.h"
-#include "E1ServerConfig.h"
 
 #include <E1Network/E1BaseServerSession.h>
+#include <E1Service/E1ServerConfig.h>
 
 using namespace Ella;
 
