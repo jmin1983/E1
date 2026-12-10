@@ -20,6 +20,7 @@ using namespace Ella;
 
 E1ConfFileReader::E1ConfFileReader()
     : _jsonReadWriter(std::make_shared<E1JSONReadWriter>())
+    , _configDirectory(B1SystemUtil::getCurrentDirectory() + "/config")
     , _logPath("LogPath", "")
     , _serverAddress("ServerAddress", "")
     , _logDays("LogDays", 0)
@@ -33,12 +34,12 @@ E1ConfFileReader::~E1ConfFileReader()
 
 B1String E1ConfFileReader::implConfigFilePath() const
 {
-    return B1SystemUtil::getCurrentDirectory() + "/config/config.json";
+    return _configDirectory + "/config.json";
 }
 
 B1String E1ConfFileReader::implWorkerIDFilePath() const
 {
-    return B1SystemUtil::getCurrentDirectory() + "/config/worker_id";
+    return _configDirectory + "/worker_id";
 }
 
 B1String E1ConfFileReader::defaultLogPath() const

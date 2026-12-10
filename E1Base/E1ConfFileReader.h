@@ -32,6 +32,7 @@ namespace Ella {
         virtual ~E1ConfFileReader();
     private:
         std::shared_ptr<E1JSONReadWriter> _jsonReadWriter;
+        B1String _configDirectory;
     protected:
         DataString _logPath;
         DataString _serverAddress;
@@ -77,6 +78,7 @@ namespace Ella {
         int32 logDays() const { return _logDays.second; }
         int32 adminPort() const { return _adminPort.second; }
 
+        void setConfigDirectory(B1String&& path) { _configDirectory = std::move(path); }   //  default: <executable directory>/config
         void setLogPath(B1String&& path) { _logPath.second = std::move(path); }
         void setServerAddress(B1String&& address) { _serverAddress.second = std::move(address); }
         void setLogDays(int32 days) { _logDays.second = days; }
