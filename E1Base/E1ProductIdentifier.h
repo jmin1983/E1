@@ -29,7 +29,7 @@ namespace Ella {
     //      SiteWorkerID: "SiteWorkerID" field of "System:ProductInfo", integer given by FAS when the Worker is registered.
     //                    unique only in a site. (Site: the factory site such as YMTC or Hynix, same as Singal.)
     //      ControllerType: "ControllerType" field of "System:ProductInfo", hardware of the Worker. CONTROLLER_TYPE_UNKNOWN if none.
-    //  values of SITE / TYPE are defined by products from SITE_RESERVED_BEGIN / TYPE_RESERVED_BEGIN (same as SampleSDK).
+    //  values of SITE / TYPE are defined by products from SITE_RESERVED_BEGIN / TYPE_RESERVED_BEGIN (same as SeraSDK).
     class E1ProductIdentifier {
     public:
         E1ProductIdentifier(int32 serviceID);

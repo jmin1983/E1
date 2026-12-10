@@ -32,6 +32,7 @@ namespace BnD {
 }
 
 namespace Ella {
+    class E1BaseMessage;
     class E1MsgAlarmClearReq;
     class E1NotifiableObject;
     class E1ProductIdentifier;
@@ -89,6 +90,8 @@ namespace Ella {
         int64 publishAlarm(int32 code, int32 reason);   //  return the serial number, E1Consts::ID_INVALID if failed.
         bool clearAlarm(int64 serialNumber);
         int64 publishEvent(int32 code, int32 reason);   //  return the serial number, E1Consts::ID_INVALID if failed.
+        int64 generateSerialNumber();                   //  for a product event message. E1Consts::ID_INVALID if failed.
+        bool publishEventMessage(const E1BaseMessage& ntf); //  product event message: the same channel and order as alarms and events.
         bool publishState(const E1NotifiableObject& state);
     public:
         static const B1String& alarmEventChannel();

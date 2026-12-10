@@ -296,7 +296,7 @@ bool E1BaseService::clearAlarm(int64 serialNumber)
 
 int64 E1BaseService::publishEvent(int32 code, int32 reason)
 {
-    const int64 serialNumber = _serialNumberGenerator.generateNextID();
+    const int64 serialNumber = generateSerialNumber();
     if (serialNumber < 0) {
         B1LOG("generate serial number failed: code[%d], reason[%d]", code, reason);
         return E1Consts::ID_INVALID;
@@ -312,11 +312,24 @@ int64 E1BaseService::publishEvent(int32 code, int32 reason)
     B1Time::getCurrentTime(&second, &microsecond);
     ntf.setTime(second);
     ntf.setMicrosecond(microsecond);
-    B1String json;
-    if (ntf.composeToJson(&json) != true || _redisDirectClient->publish(alarmEventChannel(), json, true) != true) {
+    if (publishEventMessage(ntf) != true) {
         B1LOG("publish event failed: %s", ntf.toString().cString());
     }
     return serialNumber;
+}
+
+int64 E1BaseService::generateSerialNumber()
+{
+    return _serialNumberGenerator.generateNextID();
+}
+
+bool E1BaseService::publishEventMessage(const E1BaseMessage& ntf)
+{
+    B1String json;
+    if (nullptr == _redisDirectClient || ntf.composeToJson(&json) != true) {
+        return false;
+    }
+    return _redisDirectClient->publish(alarmEventChannel(), json, true);
 }
 
 bool E1BaseService::publishState(const E1NotifiableObject& state)
