@@ -56,7 +56,8 @@ namespace Ella {
         //  called after the protocol name is checked. return E1BaseProtocol::HELLO_RESULT, set siteWorkerID(of the Worker on the other end) if accepted.
         //  default: accepts any registered SiteWorkerID. a service checks the registration list (SiteWorkerID, WorkerID, IP) here.
         virtual int32 implCheckHello(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32* siteWorkerID, B1String* reason);
-        virtual void implOnHelloChecked(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32 result, const B1String& reason) {}   //  called when the result of a session changes. (ex. alarm on mismatch)
+        virtual void implOnHelloChecked(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32 result, const B1String& reason, int32 siteWorkerID) {}   //  called when the result of a session changes. (ex. alarm on mismatch)
+        virtual void implOnSessionDisconnected(int32 siteWorkerID) {}  //  called when an accepted session is disconnected.
     protected:
         virtual std::shared_ptr<B1BaseSessionManager> createSessionManager() override;
         virtual B1BaseServerSession* createSession(B1ServerSocket* serverSocket) override;
@@ -65,7 +66,8 @@ namespace Ella {
         E1BasePacketMaker* packetMaker() const { return _packetMaker.get(); }
         const B1String& protocolName() const { return _protocolName; }
         int32 checkHello(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32* siteWorkerID, B1String* reason);
-        void onHelloChecked(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32 result, const B1String& reason);
+        void onHelloChecked(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32 result, const B1String& reason, int32 siteWorkerID);
+        void onSessionDisconnected(int32 siteWorkerID);
         void recheckHello();
         int32 helloCheckCount() const;
         void setHello(int32 siteWorkerID);  //  SiteWorkerID of this Worker, sent in the Hello responses from now on.

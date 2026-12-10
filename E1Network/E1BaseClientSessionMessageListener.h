@@ -21,6 +21,7 @@ namespace Ella {
     class E1BaseClientSessionMessageListener {
     public:
         virtual void onClientSessionConnected(int32 handleID) {}
+        virtual void onClientSessionDisconnected(int32 handleID) {}
         virtual void onClientSessionHelloResult(int32 handleID, int32 result, const B1String& reason) {}   //  E1BaseProtocol::HELLO_RESULT.
         virtual void onRecvClientDataTextMessage(int32 handleID, int32 siteWorkerID, B1String&& message) {}
         virtual void onRecvClientDataTextMessageBunch(int32 handleID, int32 siteWorkerID, int32 index, int32 indexCount, B1String&& message) {}

@@ -26,7 +26,7 @@ namespace Ella {
     public:
         enum OPERATOR_STATE_REPLICA_RESULT {
             RESULT_NOT_ACTIVE_LEADER = RESULT_RESERVED_BEGIN,
-            RESULT_OUT_OF_SEQUENCE,
+            RESULT_OUT_OF_SEQUENCE = RESULT_RESERVED_BEGIN + 1,
         };
     public:
         static const B1String& messageString()

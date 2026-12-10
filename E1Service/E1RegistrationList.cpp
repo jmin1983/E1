@@ -53,7 +53,7 @@ void E1RegistrationList::unarchiveFrom(const B1Archive& archive)
 
 B1String E1RegistrationList::redisKey() const
 {
-    return "SiteInfo:RegistrationList";
+    return "System:SiteInfo:RegistrationList";
 }
 
 auto E1RegistrationList::createMessageObject() const -> std::shared_ptr<E1MessageObject>

@@ -123,6 +123,9 @@ void E1BaseClientSession::implOnConnect()
 void E1BaseClientSession::implOnDisconnected(int32 reason)
 {
     notifyRequestResults(_requestManager.removeAllRequests(), E1BaseProtocol::REQUEST_RESULT_DISCONNECTED);
+    if (_messageListener) {
+        _messageListener->onClientSessionDisconnected(sessionHandleID());
+    }
     B1ArrayBufferClientSession::implOnDisconnected(reason);
 }
 

@@ -45,6 +45,7 @@ void E1BaseServerSession::checkHello()
 {
     E1BaseProtocol::DataHelloReq hello;
     int32 result = E1BaseProtocol::HELLO_RESULT_NOT_CHECKED;
+    int32 acceptedSiteWorkerID = E1Consts::ID_INVALID;
     B1String reason;
     {
         B1AutoLock al(_helloLock);
@@ -61,6 +62,7 @@ void E1BaseServerSession::checkHello()
             }
             else {
                 _siteWorkerID = siteWorkerID;
+                acceptedSiteWorkerID = siteWorkerID;
             }
         }
         if (result == _helloResult) {
@@ -73,9 +75,9 @@ void E1BaseServerSession::checkHello()
         hello._protocolName = _hello._protocolName.copy();
     }
     B1LOG("hello checked: accepted_site_worker_id[%d], result[%d], reason[%s], requested_site_worker_id[%d], worker_id[%s], protocol[%s], build_num[%d], address[%s]",
-          _siteWorkerID.load(), result, reason.cString(), hello._siteWorkerID, hello._workerID.cString(), hello._protocolName.cString(), hello._buildNum, peerAddress().cString());
+          acceptedSiteWorkerID, result, reason.cString(), hello._siteWorkerID, hello._workerID.cString(), hello._protocolName.cString(), hello._buildNum, peerAddress().cString());
     writeData(packetMaker()->makeDataHelloRsp(result, owner()->helloSiteWorkerID(), reason));
-    owner()->onHelloChecked(hello, peerAddress(), result, reason);
+    owner()->onHelloChecked(hello, peerAddress(), result, reason, acceptedSiteWorkerID);
 }
 
 void E1BaseServerSession::implOnProtocolTypeAliveCheck()
@@ -192,6 +194,7 @@ void E1BaseServerSession::implOnServerSessionDisconnected(int32 reason)
     }
     if (removedSiteWorkerID != E1Consts::ID_INVALID) {
         B1LOG("remove handle: site_worker_id[%d]", removedSiteWorkerID);
+        owner()->onSessionDisconnected(removedSiteWorkerID);
         owner()->recheckHello();    //  a session waiting for this SiteWorkerID(SITE_WORKER_ID_IN_USE) can be accepted now.
     }
     else {

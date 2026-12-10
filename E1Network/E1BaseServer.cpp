@@ -79,9 +79,14 @@ int32 E1BaseServer::checkHello(const E1BaseProtocol::DataHelloReq& hello, const 
     return result;
 }
 
-void E1BaseServer::onHelloChecked(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32 result, const B1String& reason)
+void E1BaseServer::onHelloChecked(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32 result, const B1String& reason, int32 siteWorkerID)
 {
-    implOnHelloChecked(hello, peerAddress, result, reason);
+    implOnHelloChecked(hello, peerAddress, result, reason, siteWorkerID);
+}
+
+void E1BaseServer::onSessionDisconnected(int32 siteWorkerID)
+{
+    implOnSessionDisconnected(siteWorkerID);
 }
 
 void E1BaseServer::recheckHello()

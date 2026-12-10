@@ -68,6 +68,8 @@ namespace Ella {
         virtual bool implToProductSiteString(B1String* result) const { return false; }
         virtual bool implToProductTypeString(B1String* result) const { return false; }
         virtual B1String implServiceName(int32 serviceID) const { return "NA"; } //  for services defined by products.
+        virtual bool implIsLeaderCandidateType(int32 type) const = 0;
+        virtual bool implIsPermitHolderType(int32 type) const = 0;
     public:
         bool loadWorkerID(const B1String& filePath);
         bool getProductInfo(B1RedisDirectClient* redisReader);    //  return false if Site or Type is unknown.
@@ -79,6 +81,8 @@ namespace Ella {
         int32 siteWorkerID() const { return _siteWorkerID; }
         const B1String& timeZone() const { return _timeZone; }
         const B1String& workerID() const { return _workerID; }
+        bool isLeaderCandidateType(int32 type) const { return implIsLeaderCandidateType(type); }
+        bool isPermitHolderType(int32 type) const { return implIsPermitHolderType(type); }
         B1String toProductSiteString() const;
         B1String toProductTypeString() const;
         B1String serviceName() const;

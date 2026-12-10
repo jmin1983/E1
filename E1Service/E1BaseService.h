@@ -16,9 +16,14 @@
 #pragma once
 #endif
 
+#include <B1Base/B1Lock.h>
 #include <B1Base/B1MainService.h>
+#include <B1Redic/B1RedisDirectClientMessageListener.h>
 #include <B1Util/B1TimeChecker.h>
 
+#include <E1Base/E1RedisUniqueID.h>
+
+#include <map>
 #include <set>
 
 namespace BnD {
@@ -27,10 +32,14 @@ namespace BnD {
 }
 
 namespace Ella {
+    class E1MsgAlarmClearReq;
+    class E1NotifiableObject;
     class E1ProductIdentifier;
     //  base of every E1 service that uses the local AS.
     //  no redis time sync: OS clock itself is changed by PSS.
-    class E1BaseService : public B1MainService {
+    //  alarms and events go to "AlarmEvent", states to "UpdateState". the service subscribes "<service name>Subscribing" for alarm clear requests.
+    class E1BaseService : public B1MainService
+                        , protected B1RedisDirectClientMessageListener {
     public:
         E1BaseService(std::shared_ptr<E1ProductIdentifier> productIdentifier, int32 version, B1String&& buildDate, B1String&& systemName);
         virtual ~E1BaseService();
@@ -45,12 +54,21 @@ namespace Ella {
         std::shared_ptr<B1RedisDirectClient> _redisDirectClient;
         B1TimeChecker _performanceCheckTimer;
         B1TimeChecker _performanceCheckLogTimer;
+        E1RedisUniqueID _serialNumberGenerator;
+        B1Lock _alarmsLock;
+        std::map<int64, std::pair<int32, int32> > _alarms;  //  map<serial_number, pair<code, reason> >
     private:
         void checkPerformance();
+        void publishServiceInfo();
+        void onAlarmClearReq(const E1MsgAlarmClearReq& req);
+        void onRecvMessagePublish(const B1String& channel, const B1String& message) final;
     protected:
         virtual uint32 performanceProfilerInterval() const { return CONSTS_DISABLE_PERFORMANCE_CHECK; } //  return 0 if disable performance_profiler
         virtual std::set<B1String> performanceProfilerDiskPath() { return std::set<B1String>(); }
-        virtual auto initializeRedisClient() -> B1RedisDirectClient* = 0;
+        virtual auto initializeRedisClient(B1RedisDirectClientMessageListener* messageListener) -> B1RedisDirectClient* = 0;  //  create the client with messageListener.
+        virtual std::set<B1String> implSubscribeChannels() const { return std::set<B1String>(); }  //  channels of the product service.
+        virtual void implOnRecvMessagePublish(const B1String& channel, const B1String& message) {}
+        virtual bool implOnAlarmClearReq(int32 code, int64 serialNumber) { return true; }   //  return false if the alarm can not be cleared now.
         virtual void onCheckPerformance(uint32 pid,
                                         int64 memAvailable, int64 memUsage, int64 memCurrentProcessUsage, int64 memTotal,
                                         int64 vmemUsage, int64 vmemCurrentProcessUsage, int64 vmemTotal,
@@ -68,6 +86,14 @@ namespace Ella {
         B1String serviceName() const;
         E1ProductIdentifier* productIdentifier() const { return _productIdentifier.get(); }
         B1RedisDirectClient* redisDirectClient() const { return _redisDirectClient.get(); }
+        int64 publishAlarm(int32 code, int32 reason);   //  return the serial number, E1Consts::ID_INVALID if failed.
+        bool clearAlarm(int64 serialNumber);
+        int64 publishEvent(int32 code, int32 reason);   //  return the serial number, E1Consts::ID_INVALID if failed.
+        bool publishState(const E1NotifiableObject& state);
+    public:
+        static const B1String& alarmEventChannel();
+        static const B1String& stateChannel();
+        static B1String subscribingChannel(const B1String& serviceName);
     };
 }   //  !Ella
 

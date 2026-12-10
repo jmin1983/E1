@@ -29,12 +29,12 @@ namespace Ella {
     public:
         enum PERMIT_RESULT {
             RESULT_NOT_ACTIVE_LEADER = RESULT_RESERVED_BEGIN,
-            RESULT_OCCUPIED,
-            RESULT_NO_ENTRY,
-            RESULT_SITE_STOP,
-            RESULT_UNKNOWN_RESOURCE,
-            RESULT_NOT_READY,
-            RESULT_WITHDRAWN,
+            RESULT_OCCUPIED = RESULT_RESERVED_BEGIN + 1,
+            RESULT_NO_ENTRY = RESULT_RESERVED_BEGIN + 2,
+            RESULT_SITE_STOP = RESULT_RESERVED_BEGIN + 3,
+            RESULT_UNKNOWN_RESOURCE = RESULT_RESERVED_BEGIN + 4,
+            RESULT_NOT_READY = RESULT_RESERVED_BEGIN + 5,
+            RESULT_WITHDRAWN = RESULT_RESERVED_BEGIN + 6,
         };
     protected:
         std::pair<const B1String, std::vector<E1Permit> > _permits;

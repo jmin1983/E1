@@ -30,21 +30,29 @@ namespace Ella {
 
             SERVICE_ID_BEGIN = 1,
             SERVICE_ID_PSS = SERVICE_ID_BEGIN,  //  Process Supervisor Service.
-            SERVICE_ID_MNS,                     //  Monitoring Service.
-            SERVICE_ID_HIS,                     //  Hardware Interface Service.
-            SERVICE_ID_ACS,                     //  Autonomous Control Service.
-            SERVICE_ID_OAS,                     //  Onboard Arbitration Service.
-            SERVICE_ID_FAS,                     //  Fleet Arbitration Service.
-            SERVICE_ID_OGS,                     //  Onboard Gateway Service.
-            SERVICE_ID_FGS,                     //  Fleet Gateway Service.
-            SERVICE_ID_OLS,                     //  Onboard Lifecycle Service.
-            SERVICE_ID_FLS,                     //  Fleet Lifecycle Service.
-            SERVICE_ID_UIS,                     //  User Interface Service.
-            SERVICE_ID_RWS,                     //  Record Writing Service.
-            SERVICE_ID_SVS,                     //  Switchover Service.
-            SERVICE_ID_END,
+            SERVICE_ID_MNS = 2,                 //  Monitoring Service.
+            SERVICE_ID_HIS = 3,                 //  Hardware Interface Service.
+            SERVICE_ID_ACS = 4,                 //  Autonomous Control Service.
+            SERVICE_ID_OAS = 5,                 //  Onboard Arbitration Service.
+            SERVICE_ID_FAS = 6,                 //  Fleet Arbitration Service.
+            SERVICE_ID_OGS = 7,                 //  Onboard Gateway Service.
+            SERVICE_ID_FGS = 8,                 //  Fleet Gateway Service.
+            SERVICE_ID_OLS = 9,                 //  Onboard Lifecycle Service.
+            SERVICE_ID_FLS = 10,                //  Fleet Lifecycle Service.
+            SERVICE_ID_UIS = 11,                //  User Interface Service.
+            SERVICE_ID_RWS = 12,                //  Record Writing Service.
+            SERVICE_ID_SVS = 13,                //  Switchover Service.
+            SERVICE_ID_END = 14,
 
             SERVICE_ID_RESERVED_BEGIN = 1001,   //  services defined by products.
+        };
+        //  E-base TCP ports. W1: ACS -> leader OAS, W2: standby -> active OAS, W3: OAS -> FAS, W4: OGS -> FGS, W5: OLS -> FLS.
+        enum PORT {
+            PORT_OAS = 41001,
+            PORT_OAS_STANDBY = 41002,
+            PORT_FAS = 41003,
+            PORT_FGS = 41004,
+            PORT_FLS = 41005,
         };
         inline bool isFrameworkServiceID(int32 serviceID)
         {

@@ -47,7 +47,7 @@ void E1OperatorState::unarchiveFrom(const B1Archive& archive)
 
 B1String E1OperatorState::redisKey() const
 {
-    return "SiteInfo:OperatorState";
+    return "System:SiteInfo:OperatorState";
 }
 
 auto E1OperatorState::createMessageObject() const -> std::shared_ptr<E1MessageObject>

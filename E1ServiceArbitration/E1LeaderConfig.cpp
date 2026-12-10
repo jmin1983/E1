@@ -53,7 +53,7 @@ void E1LeaderConfig::unarchiveFrom(const B1Archive& archive)
 
 B1String E1LeaderConfig::redisKey() const
 {
-    return "SiteInfo:LeaderConfig";
+    return "System:SiteInfo:LeaderConfig";
 }
 
 auto E1LeaderConfig::createMessageObject() const -> std::shared_ptr<E1MessageObject>

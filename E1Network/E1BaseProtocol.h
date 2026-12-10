@@ -28,14 +28,14 @@ namespace Ella {
         struct Header {
             enum TYPE {
                 TYPE_UNKNOWN = 0,
-                TYPE_ALIVE_CHECK,
-                TYPE_HELLO_REQ,     //  client -> server, right after connected.
-                TYPE_TEXT_MESSAGE,
-                TYPE_TEXT_MESSAGE_BUNCH,
-                TYPE_BINARY,
-                TYPE_HELLO_RSP,     //  server -> client.
-                TYPE_TEXT_MESSAGE_REQ,
-                TYPE_TEXT_MESSAGE_RSP,
+                TYPE_ALIVE_CHECK = 1,
+                TYPE_HELLO_REQ = 2,    //  client -> server, right after connected.
+                TYPE_TEXT_MESSAGE = 3,
+                TYPE_TEXT_MESSAGE_BUNCH = 4,
+                TYPE_BINARY = 5,
+                TYPE_HELLO_RSP = 6,    //  server -> client.
+                TYPE_TEXT_MESSAGE_REQ = 7,
+                TYPE_TEXT_MESSAGE_RSP = 8,
 
                 TYPE_BEGIN_USER = 100,
 
@@ -71,10 +71,10 @@ namespace Ella {
         enum HELLO_RESULT {
             HELLO_RESULT_NOT_CHECKED = -1,
             HELLO_RESULT_ACCEPTED = 0,
-            HELLO_RESULT_PROTOCOL_MISMATCH,         //  connected to a wrong protocol(port).
-            HELLO_RESULT_NOT_REGISTERED,            //  unknown WorkerID.
-            HELLO_RESULT_REGISTRATION_MISMATCH,     //  SiteWorkerID, WorkerID or IP is different from the registration list.
-            HELLO_RESULT_SITE_WORKER_ID_IN_USE,     //  another session of the same SiteWorkerID is still connected.
+            HELLO_RESULT_PROTOCOL_MISMATCH = 1,     //  connected to a wrong protocol(port).
+            HELLO_RESULT_NOT_REGISTERED = 2,        //  unknown WorkerID.
+            HELLO_RESULT_REGISTRATION_MISMATCH = 3, //  SiteWorkerID, WorkerID or IP is different from the registration list.
+            HELLO_RESULT_SITE_WORKER_ID_IN_USE = 4, //  another session of the same SiteWorkerID is still connected.
 
             HELLO_RESULT_RESERVED_BEGIN = 100,      //  results defined by services.
         };
