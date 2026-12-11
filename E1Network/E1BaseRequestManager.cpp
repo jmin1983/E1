@@ -10,6 +10,7 @@
 //
 
 #include "E1Network.h"
+#include "E1BaseProtocol.h"
 #include "E1BaseRequestManager.h"
 
 #include <B1Base/B1TickUtil.h>
@@ -18,7 +19,7 @@ using namespace Ella;
 
 E1BaseRequestManager::E1BaseRequestManager()
     : _requestsLock()
-    , _lastRequestNumber(0)
+    , _lastRequestNumber(E1BaseProtocol::REQUEST_NUMBER_NONE)
     , _requests()
 {
 }
@@ -30,8 +31,8 @@ E1BaseRequestManager::~E1BaseRequestManager()
 uint32 E1BaseRequestManager::addRequest(uint32 timeout)
 {
     B1AutoLock al(_requestsLock);
-    if (0 == ++_lastRequestNumber) {
-        _lastRequestNumber = 1;
+    if (E1BaseProtocol::REQUEST_NUMBER_NONE == ++_lastRequestNumber) {
+        ++_lastRequestNumber;
     }
     _requests.erase(_lastRequestNumber);
     _requests.emplace(_lastRequestNumber, Request(B1TickUtil::currentTick(), timeout));

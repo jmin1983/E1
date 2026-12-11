@@ -17,6 +17,7 @@
 #include "E1OASMsgRollCallReq.h"
 #include "E1OASServer.h"
 
+#include <E1Network/E1BaseProtocol.h>
 #include <E1Network/E1BaseServerSession.h>
 
 using namespace Ella;
@@ -71,7 +72,7 @@ uint32 E1OASServer::sendRollCallReq(int32 siteWorkerID, const E1OASMsgRollCallRe
     B1String json;
     if (req.composeToJson(&json) != true) {
         B1LOG("compose failed: site_worker_id[%d], %s", siteWorkerID, req.toString().cString());
-        return 0;
+        return E1BaseProtocol::REQUEST_NUMBER_NONE;
     }
     return sendTextMessageReq(siteWorkerID, json, timeout);
 }

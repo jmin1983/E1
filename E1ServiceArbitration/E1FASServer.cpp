@@ -17,6 +17,7 @@
 #include "E1OASMsgStandbyExcludeRsp.h"
 
 #include <E1Message/E1NotifiableObject.h>
+#include <E1Network/E1BaseProtocol.h>
 #include <E1Network/E1BaseServerSession.h>
 
 using namespace Ella;
@@ -61,7 +62,7 @@ uint32 E1FASServer::sendEpochReq(int32 siteWorkerID, const E1FASMsgEpochReq& req
     B1String json;
     if (req.composeToJson(&json) != true) {
         B1LOG("compose failed: site_worker_id[%d], %s", siteWorkerID, req.toString().cString());
-        return 0;
+        return E1BaseProtocol::REQUEST_NUMBER_NONE;
     }
     return sendTextMessageReq(siteWorkerID, json, timeout);
 }
@@ -71,7 +72,7 @@ uint32 E1FASServer::sendReplicaStateReq(int32 siteWorkerID, const E1FASMsgReplic
     B1String json;
     if (req.composeToJson(&json) != true) {
         B1LOG("compose failed: site_worker_id[%d], %s", siteWorkerID, req.toString().cString());
-        return 0;
+        return E1BaseProtocol::REQUEST_NUMBER_NONE;
     }
     return sendTextMessageReq(siteWorkerID, json, timeout);
 }

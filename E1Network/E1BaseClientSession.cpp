@@ -14,6 +14,7 @@
 #include "E1BaseClientSession.h"
 #include "E1BaseClientSessionMessageListener.h"
 #include "E1BasePacketMaker.h"
+#include "E1BaseProtocol.h"
 
 #include <B1Base/B1TickUtil.h>
 
@@ -238,7 +239,7 @@ uint32 E1BaseClientSession::sendTextMessageReq(const B1String& message, uint32 t
     const uint32 requestNumber = _requestManager.addRequest(timeout);
     if (sendData(packetMaker()->makeDataTextMessageReq(requestNumber, message)) != true) {
         _requestManager.removeRequest(requestNumber);
-        return 0;
+        return E1BaseProtocol::REQUEST_NUMBER_NONE;
     }
     return requestNumber;
 }

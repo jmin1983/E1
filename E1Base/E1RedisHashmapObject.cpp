@@ -136,6 +136,19 @@ bool E1RedisHashmapObject::writeToRedis(B1RedisDirectClient* client) const
     return client->hmset(key, hashmap, true);
 }
 
+bool E1RedisHashmapObject::writeWorkerToRedis(B1RedisDirectClient* client, int32 siteWorkerID) const
+{
+    auto key = redisKey();
+    if (key.isEmpty() || isValidToMakeRedisString() != true) {
+        return false;
+    }
+    std::map<B1String, B1String> hashmap;
+    if (makeHashmap(*this, &hashmap) != true || hashmap.empty()) {
+        return false;
+    }
+    return client->hmset(B1String::formatAs("Worker%s:%d", key.cString(), siteWorkerID), hashmap, true);
+}
+
 bool E1RedisHashmapObject::readFromRedis(B1RedisDirectClient* client)
 {
     auto key = redisKey();

@@ -24,6 +24,7 @@
 #include <E1Base/E1RedisUniqueID.h>
 
 #include <map>
+#include <memory>
 #include <set>
 
 namespace BnD {
@@ -34,11 +35,14 @@ namespace BnD {
 namespace Ella {
     class E1BaseMessage;
     class E1MsgAlarmClearReq;
+    class E1MsgAlarmNtf;
     class E1NotifiableObject;
     class E1ProductIdentifier;
+    class E1ServiceInfo;
     //  base of every E1 service that uses the local AS.
     //  no redis time sync: OS clock itself is changed by PSS.
-    //  alarms and events go to "AlarmEvent", states to "UpdateState". the service subscribes "<service name>Subscribing" for alarm clear requests.
+    //  alarms and events go to "AlarmEvent", states to "UpdateState". the service subscribes "<service name>Subscribing" for alarm clear requests,
+    //  and "System" for the republish request (the service info and implRepublish()).
     class E1BaseService : public B1MainService
                         , protected B1RedisDirectClientMessageListener {
     public:
@@ -57,10 +61,12 @@ namespace Ella {
         B1TimeChecker _performanceCheckLogTimer;
         E1RedisUniqueID _serialNumberGenerator;
         B1Lock _alarmsLock;
-        std::map<int64, std::pair<int32, int32> > _alarms;  //  map<serial_number, pair<code, reason> >
+        std::map<int64, std::shared_ptr<E1MsgAlarmNtf> > _alarms;   //  map<serial_number, alarm as published>
+        std::shared_ptr<E1ServiceInfo> _serviceInfo;
     private:
         void checkPerformance();
         void publishServiceInfo();
+        void publishCurrentAlarms();
         void onAlarmClearReq(const E1MsgAlarmClearReq& req);
         void onRecvMessagePublish(const B1String& channel, const B1String& message) final;
     protected:
@@ -70,6 +76,7 @@ namespace Ella {
         virtual std::set<B1String> implSubscribeChannels() const { return std::set<B1String>(); }  //  channels of the product service.
         virtual void implOnRecvMessagePublish(const B1String& channel, const B1String& message) {}
         virtual bool implOnAlarmClearReq(int32 code, int64 serialNumber) { return true; }   //  return false if the alarm can not be cleared now.
+        virtual void implRepublish() {}     //  publish the current states of the product again. called on the redis subscribe thread.
         virtual void onCheckPerformance(uint32 pid,
                                         int64 memAvailable, int64 memUsage, int64 memCurrentProcessUsage, int64 memTotal,
                                         int64 vmemUsage, int64 vmemCurrentProcessUsage, int64 vmemTotal,
@@ -93,9 +100,11 @@ namespace Ella {
         int64 generateSerialNumber();                   //  for a product event message. E1Consts::ID_INVALID if failed.
         bool publishEventMessage(const E1BaseMessage& ntf); //  product event message: the same channel and order as alarms and events.
         bool publishState(const E1NotifiableObject& state);
+        bool requestRepublish();    //  every service of the Worker publishes its current states again.
     public:
         static const B1String& alarmEventChannel();
         static const B1String& stateChannel();
+        static const B1String& systemChannel();
         static B1String subscribingChannel(const B1String& serviceName);
     };
 }   //  !Ella

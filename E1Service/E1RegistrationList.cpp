@@ -16,6 +16,7 @@
 #include <B1Base/B1Archive.h>
 #include <B1Base/B1Archive.hpp>
 
+#include <E1Base/E1Consts.h>
 #include <E1Base/E1ProductIdentifier.h>
 
 using namespace Ella;
@@ -65,7 +66,7 @@ int32 E1RegistrationList::checkHello(const E1BaseProtocol::DataHelloReq& hello, 
 {
     for (const auto& worker : workers()) {
         //  without SiteWorkerID(AS lost), the Worker is found by its WorkerID.
-        const bool isTarget = hello._siteWorkerID >= 0 ? worker.siteWorkerID() == hello._siteWorkerID : worker.workerID() == hello._workerID;
+        const bool isTarget = E1Consts::isValidID(hello._siteWorkerID) ? worker.siteWorkerID() == hello._siteWorkerID : worker.workerID() == hello._workerID;
         if (isTarget != true) {
             continue;
         }
@@ -76,7 +77,7 @@ int32 E1RegistrationList::checkHello(const E1BaseProtocol::DataHelloReq& hello, 
         *siteWorkerID = worker.siteWorkerID();
         return E1BaseProtocol::HELLO_RESULT_ACCEPTED;
     }
-    if (hello._siteWorkerID >= 0) {
+    if (E1Consts::isValidID(hello._siteWorkerID)) {
         reason->format("site_worker_id[%d] not in the registration list", hello._siteWorkerID);
         return E1BaseProtocol::HELLO_RESULT_REGISTRATION_MISMATCH;
     }

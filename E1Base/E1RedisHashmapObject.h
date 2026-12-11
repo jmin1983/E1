@@ -34,6 +34,7 @@ namespace Ella {
     public:
         bool writeToRedisNow(B1RedisDirectClient* client) const;
         bool writeToRedis(B1RedisDirectClient* client) const;
+        bool writeWorkerToRedis(B1RedisDirectClient* client, int32 siteWorkerID) const;    //  server copy of a state received from a Worker: "Worker" + redisKey() + ":<SiteWorkerID>".
         bool readFromRedis(B1RedisDirectClient* client);
     };
 }   //  !Ella

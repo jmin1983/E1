@@ -15,6 +15,7 @@
 
 #include <E1Message/E1NotifiableObject.h>
 #include <E1Network/E1BaseClientSession.h>
+#include <E1Network/E1BaseProtocol.h>
 
 using namespace Ella;
 
@@ -48,7 +49,7 @@ uint32 E1FASStandbyClient::sendEpochReplicaReq(int32 handleID, const E1FASMsgEpo
     B1String json;
     if (req.composeToJson(&json) != true) {
         B1LOG("compose failed: handle_id[%d], %s", handleID, req.toString().cString());
-        return 0;
+        return E1BaseProtocol::REQUEST_NUMBER_NONE;
     }
     return sendTextMessageReq(handleID, json, timeout);
 }

@@ -106,6 +106,7 @@ void E1OASService::requestSiteInfo()
 void E1OASService::checkLeader()
 {
     int32 epoch = 0;
+    bool epochChanged = false;
     {
         B1AutoLock al(_leaderLock);
         if (nullptr == _registrationList || nullptr == _leaderConfig) {
@@ -129,14 +130,23 @@ void E1OASService::checkLeader()
                     state.setEpoch(_epoch);
                     state.setReplicationNumber(_replicationNumber);
                     state.writeToRedisNow(redisDirectClient());
+                    epochChanged = true;
                 }
             }
             if (_oasServer) {
                 _oasServer->setRegistrationList(_registrationList);
             }
-            return;
+            if (epochChanged != true) {
+                return;
+            }
         }
         epoch = _leaderConfig->epoch();
+    }
+    if (epochChanged) {
+        E1OASMsgLeaderActiveNtf ntf;
+        ntf.setEpoch(epoch);
+        _oasServer->sendLeaderActiveNtfToAllSessions(ntf);
+        return;
     }
     startLeader(epoch);
 }
@@ -220,7 +230,7 @@ void E1OASService::processRollCall()
                 E1OASMsgRollCallReq req;
                 req.setEpoch(_epoch);
                 const uint32 requestNumber = _oasServer->sendRollCallReq(target.first, req, CONSTS_REQUEST_TIMEOUT);
-                if (requestNumber != 0) {
+                if (E1BaseProtocol::isValidRequestNumber(requestNumber)) {
                     target.second = ROLL_CALL_ASKED;
                     _rollCallRequests[target.first] = requestNumber;
                     B1LOG("roll call requested: site_worker_id[%d], request_number[%u]", target.first, requestNumber);
@@ -595,6 +605,7 @@ bool E1OASService::implStart()
     if (_fasClient->connect(_serverAddress, E1Consts::PORT_FAS, CONSTS_FAS_HANDLE_ID) != true) {
         B1LOG("connect FAS failed: address[%s], port[%d]: retried by the client", _serverAddress.cString(), E1Consts::PORT_FAS);
     }
+    checkLeader();
     return true;
 }
 

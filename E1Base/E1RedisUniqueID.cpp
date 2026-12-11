@@ -10,6 +10,7 @@
 //
 
 #include "E1Base.h"
+#include "E1Consts.h"
 #include "E1RedisUniqueID.h"
 
 #include <B1Redic/B1RedisDirectClient.h>
@@ -39,7 +40,7 @@ E1RedisUniqueID::~E1RedisUniqueID()
 
 bool E1RedisUniqueID::implReadLastID(int64* lastID)
 {
-    *lastID = -1;
+    *lastID = E1Consts::ID_INVALID;
     std::vector<B1String> args;
     args.push_back("GET");
     args.push_back(_redisKey.copy());
@@ -56,7 +57,7 @@ bool E1RedisUniqueID::implReadLastID(int64* lastID)
     }
     catch (...) {
         B1LOG("invalid last id: key[%s], value[%s]", _redisKey.cString(), out.front().cString());
-        *lastID = -1;
+        *lastID = E1Consts::ID_INVALID;
     }
     return true;
 }
@@ -72,7 +73,7 @@ bool E1RedisUniqueID::implWriteLastID(int64 lastID)
 
 bool E1RedisUniqueID::initialize(B1RedisDirectClient* redisDirectClient, int32 siteWorkerID, int32 serviceID, const B1String& serviceName)
 {
-    if (nullptr == redisDirectClient || siteWorkerID < 0 || siteWorkerID > SITE_WORKER_ID_MAX || serviceID < 0 || serviceID > SERVICE_ID_MAX) {
+    if (nullptr == redisDirectClient || E1Consts::isValidID(siteWorkerID) != true || siteWorkerID > SITE_WORKER_ID_MAX || E1Consts::isValidID(serviceID) != true || serviceID > SERVICE_ID_MAX) {
         B1LOG("invalid param: site_worker_id[%d], service_id[%d]", siteWorkerID, serviceID);
         return false;
     }

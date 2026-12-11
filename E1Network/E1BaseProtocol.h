@@ -16,6 +16,8 @@
 #pragma once
 #endif
 
+#include <E1Base/E1Consts.h>
+
 namespace Ella {
     //  E-base peer protocol: same framing as D1BaseProtocol.
     //  difference: TYPE_NOTIFY_ID (one way int32) is replaced by Hello (request and response).
@@ -81,7 +83,7 @@ namespace Ella {
         //  Hello request: data = int32 SiteWorkerID, int32 BuildNum, text WorkerID, text protocol name.
         //  BuildNum is not compared(log only). WorkerID is sent only in Hello, not in other messages.
         struct DataHelloReq {
-            DataHelloReq() : _siteWorkerID(-1), _buildNum(0) {}
+            DataHelloReq() : _siteWorkerID(E1Consts::ID_INVALID), _buildNum(0) {}
             int32 _siteWorkerID;    //  E1Consts::ID_INVALID if not registered yet(AS has no SiteWorkerID).
             int32 _buildNum;
             B1String _workerID;
@@ -90,12 +92,19 @@ namespace Ella {
         //  Hello response: data = int32 result(HELLO_RESULT), int32 SiteWorkerID of the responding server, text reason.
         //  connection is not closed even if not accepted. application messages are not processed until accepted.
         struct DataHelloRsp {
-            DataHelloRsp() : _result(HELLO_RESULT_NOT_CHECKED), _siteWorkerID(-1) {}
+            DataHelloRsp() : _result(HELLO_RESULT_NOT_CHECKED), _siteWorkerID(E1Consts::ID_INVALID) {}
             int32 _result;
             int32 _siteWorkerID;
             B1String _reason;
         };
         //  request and response: data = uint32 request number, text message. the response returns the request number of the request.
+        enum REQUEST_NUMBER {
+            REQUEST_NUMBER_NONE = 0,    //  not a request, or not sent.
+        };
+        inline bool isValidRequestNumber(uint32 requestNumber)
+        {
+            return requestNumber > REQUEST_NUMBER_NONE;
+        }
         enum REQUEST_RESULT {
             REQUEST_RESULT_SUCCESS = 0,
             REQUEST_RESULT_TIMEOUT,

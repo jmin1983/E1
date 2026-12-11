@@ -11,8 +11,11 @@
 
 #include "E1Network.h"
 #include "E1BasePacketAnalyzer.h"
+#include "E1BaseProtocol.h"
 
 #include <B1Base/B1Endian.h>
+
+#include <E1Base/E1Consts.h>
 
 using namespace Ella;
 
@@ -159,7 +162,7 @@ auto E1BasePacketAnalyzer::analyzeProtocolTypeTextMessage(uint8* data, size_t si
 
 auto E1BasePacketAnalyzer::analyzeProtocolTypeTextMessageBunch(uint8* data, size_t size, size_t* pos) -> ANALYZE_RESULT
 {
-    int32 index = -1;
+    int32 index = E1Consts::ID_INVALID;
     int32 indexCount = 0;
     const size_t indexSize = sizeof(index);
     const size_t indexCountSize = sizeof(indexCount);
@@ -184,7 +187,7 @@ auto E1BasePacketAnalyzer::analyzeProtocolTypeTextMessageBunch(uint8* data, size
 
 auto E1BasePacketAnalyzer::analyzeProtocolTypeBinary(uint8* data, size_t size, size_t* pos) -> ANALYZE_RESULT
 {
-    int32 index = -1;
+    int32 index = E1Consts::ID_INVALID;
     int32 indexCount = 0;
     uint32 dataLength = 0;
 
@@ -212,7 +215,7 @@ auto E1BasePacketAnalyzer::analyzeProtocolTypeBinary(uint8* data, size_t size, s
 
 auto E1BasePacketAnalyzer::analyzeProtocolTypeTextMessageReqOrRsp(uint8 type, uint8* data, size_t size, size_t* pos) -> ANALYZE_RESULT
 {
-    uint32 requestNumber = 0;
+    uint32 requestNumber = E1BaseProtocol::REQUEST_NUMBER_NONE;
     const size_t requestNumberSize = sizeof(requestNumber);
     if (size < requestNumberSize) {
         return ANALYZE_RESULT_NOT_ENOUTH_DATA;

@@ -12,6 +12,8 @@
 #include "E1Network.h"
 #include "E1BaseServerHandleManager.h"
 
+#include <E1Base/E1Consts.h>
+
 using namespace Ella;
 
 E1BaseServerHandleManager::E1BaseServerHandleManager()
@@ -58,7 +60,7 @@ int32 E1BaseServerHandleManager::getServerHandleID(int32 siteWorkerID) const
     B1AutoLock al(_siteWorkerIDHandleMapLock);
     auto itr = _siteWorkerIDHandleMap.find(siteWorkerID);
     if (itr == _siteWorkerIDHandleMap.end()) {
-        return -1;
+        return E1Consts::ID_INVALID;
     }
     return itr->second;
 }

@@ -17,6 +17,7 @@
 #include "E1OASMsgStandbyExcludeReq.h"
 
 #include <E1Network/E1BaseClientSession.h>
+#include <E1Network/E1BaseProtocol.h>
 
 using namespace Ella;
 
@@ -40,7 +41,7 @@ uint32 E1FASClient::sendSiteInfoReq(int32 handleID, const E1OASMsgSiteInfoReq& r
     B1String json;
     if (req.composeToJson(&json) != true) {
         B1LOG("compose failed: %s", req.toString().cString());
-        return 0;
+        return E1BaseProtocol::REQUEST_NUMBER_NONE;
     }
     return sendTextMessageReq(handleID, json, timeout);
 }
@@ -50,7 +51,7 @@ uint32 E1FASClient::sendStandbyExcludeReq(int32 handleID, const E1OASMsgStandbyE
     B1String json;
     if (req.composeToJson(&json) != true) {
         B1LOG("compose failed: %s", req.toString().cString());
-        return 0;
+        return E1BaseProtocol::REQUEST_NUMBER_NONE;
     }
     return sendTextMessageReq(handleID, json, timeout);
 }

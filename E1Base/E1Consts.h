@@ -54,6 +54,14 @@ namespace Ella {
             PORT_FGS = 41004,
             PORT_FLS = 41005,
         };
+        enum RESOURCE_CAPACITY {
+            RESOURCE_CAPACITY_UNKNOWN = -1, //  the resource is unknown.
+            RESOURCE_CAPACITY_NO_LIMIT = 0,
+        };
+        inline bool isValidID(int64 id)
+        {
+            return id > ID_INVALID;
+        }
         inline bool isFrameworkServiceID(int32 serviceID)
         {
             return SERVICE_ID_BEGIN <= serviceID && serviceID < SERVICE_ID_END;

@@ -13,6 +13,7 @@
 #include "E1BaseClient.h"
 #include "E1BaseClientSession.h"
 #include "E1BasePacketMaker.h"
+#include "E1BaseProtocol.h"
 
 #include <B1Network/B1BaseSessionManager.h>
 
@@ -225,11 +226,11 @@ uint32 E1BaseClient::sendTextMessageReq(int32 handleID, const B1String& message,
 {
     if (auto session = sessionManager()->getSessionByHandleID<E1BaseClientSession>(handleID)) {
         if (session->isHelloAccepted() != true) {
-            return 0;
+            return E1BaseProtocol::REQUEST_NUMBER_NONE;
         }
         return session->sendTextMessageReq(message, timeout);
     }
-    return 0;
+    return E1BaseProtocol::REQUEST_NUMBER_NONE;
 }
 
 auto E1BaseClient::sendTextMessageRsp(int32 handleID, uint32 requestNumber, const B1String& message) -> SEND_RESULT

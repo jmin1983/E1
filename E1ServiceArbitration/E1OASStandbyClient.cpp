@@ -17,6 +17,7 @@
 #include "E1OASStandbyClient.h"
 
 #include <E1Network/E1BaseClientSession.h>
+#include <E1Network/E1BaseProtocol.h>
 
 using namespace Ella;
 
@@ -40,7 +41,7 @@ uint32 E1OASStandbyClient::sendReplicaSnapshotReq(int32 handleID, const E1OASMsg
     B1String json;
     if (req.composeToJson(&json) != true) {
         B1LOG("compose failed: handle_id[%d], %s", handleID, req.toString().cString());
-        return 0;
+        return E1BaseProtocol::REQUEST_NUMBER_NONE;
     }
     return sendTextMessageReq(handleID, json, timeout);
 }
@@ -50,7 +51,7 @@ uint32 E1OASStandbyClient::sendPermitReplicaReq(int32 handleID, const E1OASMsgPe
     B1String json;
     if (req.composeToJson(&json) != true) {
         B1LOG("compose failed: handle_id[%d], %s", handleID, req.toString().cString());
-        return 0;
+        return E1BaseProtocol::REQUEST_NUMBER_NONE;
     }
     return sendTextMessageReq(handleID, json, timeout);
 }
@@ -60,7 +61,7 @@ uint32 E1OASStandbyClient::sendOperatorStateReplicaReq(int32 handleID, const E1O
     B1String json;
     if (req.composeToJson(&json) != true) {
         B1LOG("compose failed: handle_id[%d], %s", handleID, req.toString().cString());
-        return 0;
+        return E1BaseProtocol::REQUEST_NUMBER_NONE;
     }
     return sendTextMessageReq(handleID, json, timeout);
 }

@@ -11,6 +11,7 @@
 
 #include "E1Network.h"
 #include "E1BasePacketMaker.h"
+#include "E1BaseProtocol.h"
 #include "E1BaseServer.h"
 #include "E1BaseServerHandleManager.h"
 #include "E1BaseServerSession.h"
@@ -45,7 +46,7 @@ auto E1BaseServer::createPacketMaker() -> std::shared_ptr<E1BasePacketMaker>
 
 int32 E1BaseServer::implCheckHello(const E1BaseProtocol::DataHelloReq& hello, const B1String& peerAddress, int32* siteWorkerID, B1String* reason)
 {
-    if (hello._siteWorkerID < 0) {
+    if (E1Consts::isValidID(hello._siteWorkerID) != true) {
         reason->from("no site_worker_id");
         return E1BaseProtocol::HELLO_RESULT_NOT_REGISTERED;
     }
@@ -71,7 +72,7 @@ int32 E1BaseServer::checkHello(const E1BaseProtocol::DataHelloReq& hello, const 
         return E1BaseProtocol::HELLO_RESULT_PROTOCOL_MISMATCH;
     }
     const int32 result = implCheckHello(hello, peerAddress, siteWorkerID, reason);
-    if (E1BaseProtocol::HELLO_RESULT_ACCEPTED == result && *siteWorkerID < 0) {
+    if (E1BaseProtocol::HELLO_RESULT_ACCEPTED == result && E1Consts::isValidID(*siteWorkerID) != true) {
         B1LOG("hello accepted without site_worker_id -> not accepted: worker_id[%s], address[%s]", hello._workerID.cString(), peerAddress.cString());
         reason->from("no site_worker_id");
         return E1BaseProtocol::HELLO_RESULT_NOT_REGISTERED;
@@ -209,7 +210,7 @@ uint32 E1BaseServer::sendTextMessageReq(int32 siteWorkerID, const B1String& mess
     if (auto session = sessionManager()->getSessionByHandleID<E1BaseServerSession>(handleID)) {
         return session->sendTextMessageReq(message, timeout);
     }
-    return 0;
+    return E1BaseProtocol::REQUEST_NUMBER_NONE;
 }
 
 auto E1BaseServer::sendTextMessageRsp(int32 siteWorkerID, uint32 requestNumber, const B1String& message) -> SEND_RESULT

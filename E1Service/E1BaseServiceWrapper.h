@@ -121,8 +121,7 @@ namespace Ella {
                     assert(false);
                     return false;
                 }
-                const int32 id = serviceID();
-                std::shared_ptr<E1ProductIdentifier> productIdentifier(createProductIdentifier(id));
+                std::shared_ptr<E1ProductIdentifier> productIdentifier(createProductIdentifier(serviceID()));
                 if (productIdentifier == nullptr) {
                     printf("create product identifier failed");
                     client.finalize();
@@ -140,7 +139,7 @@ namespace Ella {
                 const B1String logFilePath = config.logPath() + "/" + serviceName;
                 B1String logFileName(serviceName.copy());
                 logFileName.makeLower();
-                if (initFileLog(id, logFilePath.copy(), logFileName.copy(), config.logCounts()) != true) {
+                if (initFileLog(serviceID(), logFilePath.copy(), logFileName.copy(), config.logCounts()) != true) {
                     if (ignoreFileLogFailure != true) {
                         writeErrorFile("can_not_create_log", B1String::formatAs("unable to start log file[%s/%s]", logFilePath.cString(), logFileName.cString()));
                         client.finalize();

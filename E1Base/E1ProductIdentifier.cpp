@@ -116,7 +116,7 @@ bool E1ProductIdentifier::getProductInfo(B1RedisDirectClient* redisReader)
         _timeZone = std::move(timeZoneString);
     }
     _siteWorkerID = toInt32(redisReader->hmget(productInfoKey(), "SiteWorkerID"), E1Consts::ID_INVALID);
-    if (_siteWorkerID < 0) {
+    if (E1Consts::isValidID(_siteWorkerID) != true) {
         _siteWorkerID = E1Consts::ID_INVALID;
     }
     _controllerType = toInt32(redisReader->hmget(productInfoKey(), "ControllerType"), CONTROLLER_TYPE_UNKNOWN);

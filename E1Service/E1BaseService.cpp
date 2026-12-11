@@ -25,8 +25,11 @@
 #include <E1Message/E1MsgAlarmClearRsp.h>
 #include <E1Message/E1MsgAlarmNtf.h>
 #include <E1Message/E1MsgEventNtf.h>
+#include <E1Message/E1MsgRepublishNtf.h>
 #include <E1Message/E1NotifiableObject.h>
 #include <E1Message/E1ServiceInfo.h>
+
+#include <vector>
 
 using namespace Ella;
 
@@ -37,6 +40,7 @@ E1BaseService::E1BaseService(std::shared_ptr<E1ProductIdentifier> productIdentif
     , _serialNumberGenerator()
     , _alarmsLock()
     , _alarms()
+    , _serviceInfo()
 {
 }
 
@@ -86,15 +90,26 @@ void E1BaseService::checkPerformance()
 
 void E1BaseService::publishServiceInfo()
 {
-    E1ServiceInfo info;
-    info.setServiceID(_productIdentifier->serviceID());
-    info.setBuildNum(version());
-    int64 second = 0;
-    int32 microsecond = 0;
-    B1Time::getCurrentTime(&second, &microsecond);
-    info.setStartTime(second);
-    info.setStartMicrosecond(microsecond);
-    publishState(info);
+    if (_serviceInfo) {
+        publishState(*_serviceInfo);
+    }
+}
+
+void E1BaseService::publishCurrentAlarms()
+{
+    std::vector<std::shared_ptr<E1MsgAlarmNtf> > alarms;
+    {
+        B1AutoLock al(_alarmsLock);
+        for (const auto& alarm : _alarms) {
+            alarms.push_back(alarm.second);
+        }
+    }
+    for (const auto& alarm : alarms) {
+        B1String json;
+        if (alarm->composeToJson(&json) != true || _redisDirectClient->publish(alarmEventChannel(), json, true) != true) {
+            B1LOG("publish alarm again failed: serial_number[%lld]", alarm->serialNumber());
+        }
+    }
 }
 
 void E1BaseService::onAlarmClearReq(const E1MsgAlarmClearReq& req)
@@ -109,7 +124,7 @@ void E1BaseService::onAlarmClearReq(const E1MsgAlarmClearReq& req)
         B1AutoLock al(_alarmsLock);
         auto itr = _alarms.find(req.serialNumber());
         if (itr != _alarms.end()) {
-            code = itr->second.first;
+            code = itr->second->code();
             found = true;
         }
     }
@@ -131,6 +146,17 @@ void E1BaseService::onAlarmClearReq(const E1MsgAlarmClearReq& req)
 
 void E1BaseService::onRecvMessagePublish(const B1String& channel, const B1String& message)
 {
+    if (channel == systemChannel()) {
+        B1Archive archive;
+        B1String messageID;
+        if (archive.fromString(message) && archive.readData(E1BaseMessage::messageIDKey(), &messageID) && messageID == E1MsgRepublishNtf::messageString()) {
+            B1LOG("republish requested");
+            publishServiceInfo();
+            publishCurrentAlarms();
+            implRepublish();
+        }
+        return;
+    }
     if (channel == subscribingChannel(serviceName())) {
         B1Archive archive;
         B1String messageID;
@@ -163,8 +189,20 @@ bool E1BaseService::implStart()
         }
     }
     {
+        auto info = std::make_shared<E1ServiceInfo>();  //  made before subscribing: read by the subscribe thread.
+        info->setServiceID(_productIdentifier->serviceID());
+        info->setBuildNum(version());
+        int64 second = 0;
+        int32 microsecond = 0;
+        B1Time::getCurrentTime(&second, &microsecond);
+        info->setStartTime(second);
+        info->setStartMicrosecond(microsecond);
+        _serviceInfo = info;
+    }
+    {
         auto channels = implSubscribeChannels();
         channels.insert(subscribingChannel(serviceName()));
+        channels.insert(systemChannel().copy());
         if (_redisDirectClient->subscribe(std::move(channels)) != true) {
             B1LOG("subscribe failed: subscribed again when the AS is connected");
         }
@@ -235,15 +273,12 @@ B1String E1BaseService::serviceName() const
 int64 E1BaseService::publishAlarm(int32 code, int32 reason)
 {
     const int64 serialNumber = _serialNumberGenerator.generateNextID();
-    if (serialNumber < 0) {
+    if (E1Consts::isValidID(serialNumber) != true) {
         B1LOG("generate serial number failed: code[%d], reason[%d]", code, reason);
         return E1Consts::ID_INVALID;
     }
-    {
-        B1AutoLock al(_alarmsLock);
-        _alarms[serialNumber] = std::make_pair(code, reason);
-    }
-    E1MsgAlarmNtf ntf;
+    auto alarm = std::make_shared<E1MsgAlarmNtf>();
+    E1MsgAlarmNtf& ntf = *alarm;
     ntf.setSiteWorkerID(E1Consts::ID_INVALID);
     ntf.setSerialNumber(serialNumber);
     ntf.setServiceID(_productIdentifier->serviceID());
@@ -254,6 +289,10 @@ int64 E1BaseService::publishAlarm(int32 code, int32 reason)
     B1Time::getCurrentTime(&second, &microsecond);
     ntf.setTime(second);
     ntf.setMicrosecond(microsecond);
+    {
+        B1AutoLock al(_alarmsLock);
+        _alarms[serialNumber] = alarm;
+    }
     B1LOG("alarm: %s", ntf.toString().cString());
     B1String json;
     if (ntf.composeToJson(&json) != true || _redisDirectClient->publish(alarmEventChannel(), json, true) != true) {
@@ -264,7 +303,7 @@ int64 E1BaseService::publishAlarm(int32 code, int32 reason)
 
 bool E1BaseService::clearAlarm(int64 serialNumber)
 {
-    std::pair<int32, int32> alarm;
+    std::shared_ptr<E1MsgAlarmNtf> alarm;
     {
         B1AutoLock al(_alarmsLock);
         auto itr = _alarms.find(serialNumber);
@@ -278,8 +317,8 @@ bool E1BaseService::clearAlarm(int64 serialNumber)
     ntf.setSiteWorkerID(E1Consts::ID_INVALID);
     ntf.setSerialNumber(serialNumber);
     ntf.setServiceID(_productIdentifier->serviceID());
-    ntf.setCode(alarm.first);
-    ntf.setReason(alarm.second);
+    ntf.setCode(alarm->code());
+    ntf.setReason(alarm->reason());
     ntf.setCleared(true);
     int64 second = 0;
     int32 microsecond = 0;
@@ -297,7 +336,7 @@ bool E1BaseService::clearAlarm(int64 serialNumber)
 int64 E1BaseService::publishEvent(int32 code, int32 reason)
 {
     const int64 serialNumber = generateSerialNumber();
-    if (serialNumber < 0) {
+    if (E1Consts::isValidID(serialNumber) != true) {
         B1LOG("generate serial number failed: code[%d], reason[%d]", code, reason);
         return E1Consts::ID_INVALID;
     }
@@ -337,6 +376,15 @@ bool E1BaseService::publishState(const E1NotifiableObject& state)
     return _redisDirectClient ? _redisDirectClient->publish(stateChannel(), state.toMessage(), false) : false;
 }
 
+bool E1BaseService::requestRepublish()
+{
+    B1String json;
+    if (E1MsgRepublishNtf().composeToJson(&json) != true) {
+        return false;
+    }
+    return _redisDirectClient ? _redisDirectClient->publish(systemChannel(), json, false) : false;
+}
+
 const B1String& E1BaseService::alarmEventChannel()
 {
     static const B1String s_channel("AlarmEvent");
@@ -346,6 +394,12 @@ const B1String& E1BaseService::alarmEventChannel()
 const B1String& E1BaseService::stateChannel()
 {
     static const B1String s_channel("UpdateState");
+    return s_channel;
+}
+
+const B1String& E1BaseService::systemChannel()
+{
+    static const B1String s_channel("System");
     return s_channel;
 }
 
